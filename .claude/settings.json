@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(try { $r = Invoke-WebRequest -Uri \"http://localhost:3000/\" -UseBasicParsing -TimeoutSec 8; \"HTTP $\\($r.StatusCode\\) - no ar\" } catch { \"parado\" })",
+      "Bash(command -v psql)",
+      "Bash(psql --version)",
+      "PowerShell(npm install pg --no-audit --no-fund 2>&1)",
+      "PowerShell(node scripts/migrate.mjs)",
+      "PowerShell(gh --version)",
+      "PowerShell(gh auth status 2>&1)",
+      "PowerShell(git config --global user.name)",
+      "PowerShell(git config --global user.email)",
+      "PowerShell(if \\($env:GITHUB_TOKEN\\) {\"GITHUB_TOKEN definido\"} else {\"sem GITHUB_TOKEN\"})"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Sistema de Barbearia",
+  "description": "Sistema de agendamento e gerenciamento para barbearias, com área de cliente, painel do barbeiro e dashboard administrativo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

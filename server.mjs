@@ -23,13 +23,20 @@ if (process.env.DATABASE_URL) {
 }
 
 // Garante a tabela de estado (caso a migração não tenha sido rodada).
-await pool.query(
-  `CREATE TABLE IF NOT EXISTS app_kv (
-     chave text PRIMARY KEY,
-     valor jsonb NOT NULL,
-     atualizado_em timestamptz NOT NULL DEFAULT now()
-   )`,
-);
+// Não derruba o processo se o banco estiver indisponível no boot.
+try {
+  await pool.query(
+    `CREATE TABLE IF NOT EXISTS app_kv (
+       chave text PRIMARY KEY,
+       valor jsonb NOT NULL,
+       atualizado_em timestamptz NOT NULL DEFAULT now()
+     )`,
+  );
+  console.log('Banco conectado.');
+} catch (err) {
+  console.error('Aviso: não foi possível conectar ao banco no boot:', err.message);
+  console.error('Verifique PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE (ou DATABASE_URL).');
+}
 
 const app = express();
 app.use(express.json({ limit: '15mb' })); // logos/imagens em data URL podem ser grandes

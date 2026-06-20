@@ -10,7 +10,7 @@ const brl = (n: number) => `R$ ${n.toFixed(2)}`;
 export function ServicesPage() {
   const { services, addService, removeService, updateService } = useBarberState();
   const { units } = usePlatform();
-  const { isOwner } = useUnitAuth();
+  const { editServices } = useUnitAuth();
 
   // Sugestões: serviços que OUTRAS unidades já cadastraram e esta ainda não tem.
   const existing = new Set(services.map((s) => s.name.trim().toLowerCase()));
@@ -67,13 +67,13 @@ export function ServicesPage() {
         <p className="text-sm md:text-base text-slate-500 mt-1 md:mt-2">Cadastre cortes, preços e duração.</p>
       </header>
 
-      {!isOwner && (
+      {!editServices && (
         <div className="bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 mb-6 text-sm text-slate-500 flex items-center gap-2">
           <Lock className="w-4 h-4" /> Somente leitura — apenas o dono pode editar os serviços.
         </div>
       )}
 
-      {isOwner && (
+      {editServices && (
       <div className="bg-white border border-slate-200 rounded-2xl p-6 mb-6 shadow-sm">
         <form onSubmit={handleAddService} className="flex gap-4">
           <div className="flex-1">
@@ -121,7 +121,7 @@ export function ServicesPage() {
       </div>
       )}
 
-      {isOwner && suggestions.length > 0 && (
+      {editServices && suggestions.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-6">
           <div className="flex items-center gap-2 mb-1">
             <Sparkles className="w-4 h-4 text-amber-600" />
@@ -188,7 +188,7 @@ export function ServicesPage() {
               </div>
             )}
 
-            <div className={`flex items-center gap-1 ${isOwner ? '' : 'hidden'}`}>
+            <div className={`flex items-center gap-1 ${editServices ? '' : 'hidden'}`}>
               {editingServiceId === service.id ? (
                 <>
                   <button onClick={saveEditService} className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">

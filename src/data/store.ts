@@ -19,6 +19,9 @@ export const storageKey = {
   units: `${PREFIX}:platform:units`,
   currentUnit: `${PREFIX}:platform:currentUnit`,
   automations: `${PREFIX}:platform:automations`,
+  users: `${PREFIX}:platform:users`,
+  roles: `${PREFIX}:platform:roles`,
+  session: `${PREFIX}:platform:session`,
   unitData: (unitId: string) => `${PREFIX}:unit:${unitId}:data`,
 };
 

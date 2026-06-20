@@ -3,10 +3,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Scissors, LogIn, Lock, Mail } from 'lucide-react';
 import { PlatformProvider, usePlatform } from './context/PlatformContext';
 import { BarberProvider, useBarberState } from './context/BarberContext';
-import { UnitAuthProvider, type UnitAuth } from './context/UnitAuthContext';
+import { UnitAuthProvider, useUnitAuth, OWNER_AUTH, type UnitAuth } from './context/UnitAuthContext';
 import { UnitContextProvider } from './context/UnitContext';
 import { Sidebar } from './components/Sidebar';
 import { PlatformAdminPage } from './pages/PlatformAdminPage';
+import { PlatformLogin } from './pages/PlatformLogin';
 import { ClientPortalPage } from './pages/public/ClientPortalPage';
 import { MODULE_PAGES } from './pages/moduleRegistry';
 import { getTheme, themeVars, buildSurfaceStyle } from './data/themes';
@@ -21,12 +22,13 @@ function resolveUnit(units: Unit[], ref: string): Unit | undefined {
   return units.find((u) => slugify(u.name) === ref) ?? units.find((u) => u.id === ref);
 }
 
-/** Lê o hash da URL: #/empresa/<slug> (portal público) ou #/barbearia/<slug> (sistema da unidade). */
+/** Lê o hash da URL: #/agendamento/<slug> (portal do cliente) ou #/empresa/<slug> (sistema da unidade). */
 function useHashRoute(): HashRoute {
   const parse = (): HashRoute => {
-    const m = window.location.hash.match(/^#\/(cliente|empresa|barbearia)\/(.+)$/);
+    // 'empresa'/'barbearia' = sistema da unidade; 'agendamento'/'cliente' = portal do cliente.
+    const m = window.location.hash.match(/^#\/(agendamento|cliente|empresa|barbearia)\/(.+)$/);
     if (!m) return null;
-    const kind = m[1] === 'barbearia' ? 'barbearia' : 'cliente';
+    const kind = m[1] === 'empresa' || m[1] === 'barbearia' ? 'barbearia' : 'cliente';
     return { kind, ref: decodeURIComponent(m[2]) };
   };
   const [route, setRoute] = useState<HashRoute>(parse);
@@ -75,58 +77,60 @@ function UnitDeepLink({ unitRef }: { unitRef: string }) {
 
 const sessionKey = (id: string) => `barbearia:session:${id}`;
 
-/** Lê a identidade salva: 'owner' ou um barberId. */
-function readSession(unitId: string): UnitAuth | null {
+/** Lê a sessão salva: 'owner' ou um barberId. */
+function readSessionId(unitId: string): string | null {
   try {
-    const v = sessionStorage.getItem(sessionKey(unitId));
-    if (!v) return null;
-    return v === 'owner' ? { isOwner: true, barberId: null } : { isOwner: false, barberId: v };
+    return sessionStorage.getItem(sessionKey(unitId));
   } catch {
     return null;
   }
 }
 
-/** Exige login antes de liberar o sistema da unidade. */
+/** Exige login antes de liberar o sistema da unidade e resolve as capacidades pelo perfil. */
 function UnitAuthGate({ unit }: { unit: Unit }) {
-  const { barbers } = useBarberState();
-  const [auth, setAuth] = useState<UnitAuth | null>(() => readSession(unit.id));
+  const { barbers, roles } = useBarberState();
+  const [sessionId, setSessionId] = useState<string | null>(() => readSessionId(unit.id));
 
-  if (!auth) {
-    return (
-      <UnitLogin
-        unit={unit}
-        barbers={barbers}
-        onSuccess={(identity) => {
-          try {
-            sessionStorage.setItem(sessionKey(unit.id), identity.isOwner ? 'owner' : identity.barberId ?? 'owner');
-          } catch { /* ignore */ }
-          setAuth(identity);
-        }}
-      />
-    );
+  const login = (id: string) => {
+    try { sessionStorage.setItem(sessionKey(unit.id), id); } catch { /* ignore */ }
+    setSessionId(id);
+  };
+  const logout = () => {
+    try { sessionStorage.removeItem(sessionKey(unit.id)); } catch { /* ignore */ }
+    setSessionId(null);
+    window.location.hash = '';
+  };
+
+  if (!sessionId) {
+    return <UnitLogin unit={unit} barbers={barbers} onSuccess={login} />;
   }
 
-  // Se o barbeiro foi removido, invalida a sessão.
-  if (!auth.isOwner && !barbers.some((b) => b.id === auth.barberId)) {
-    try { sessionStorage.removeItem(sessionKey(unit.id)); } catch { /* ignore */ }
-    return <UnitLogin unit={unit} barbers={barbers} onSuccess={(id) => setAuth(id)} />;
+  // Resolve quem está logado e suas capacidades.
+  let auth: UnitAuth;
+  if (sessionId === 'owner') {
+    auth = OWNER_AUTH;
+  } else {
+    const barber = barbers.find((b) => b.id === sessionId);
+    if (!barber) {
+      // barbeiro removido → invalida sessão
+      try { sessionStorage.removeItem(sessionKey(unit.id)); } catch { /* ignore */ }
+      return <UnitLogin unit={unit} barbers={barbers} onSuccess={login} />;
+    }
+    const role = roles.find((r) => r.id === barber.roleId);
+    auth = role
+      ? { isOwner: false, barberId: barber.id, allowedModules: role.modules, viewAll: role.viewAll, editServices: role.editServices, manageTeam: role.manageTeam }
+      : { isOwner: false, barberId: barber.id, allowedModules: 'all', viewAll: false, editServices: false, manageTeam: false };
   }
 
   return (
     <UnitAuthProvider value={auth}>
-      <UnitShell
-        unit={unit}
-        onExit={() => {
-          try { sessionStorage.removeItem(sessionKey(unit.id)); } catch { /* ignore */ }
-          window.location.hash = '';
-        }}
-      />
+      <UnitShell unit={unit} onExit={logout} />
     </UnitAuthProvider>
   );
 }
 
 /** Tela de login do sistema da barbearia (dono ou barbeiro). */
-function UnitLogin({ unit, barbers, onSuccess }: { unit: Unit; barbers: Barber[]; onSuccess: (identity: UnitAuth) => void }) {
+function UnitLogin({ unit, barbers, onSuccess }: { unit: Unit; barbers: Barber[]; onSuccess: (sessionId: string) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -141,10 +145,10 @@ function UnitLogin({ unit, barbers, onSuccess }: { unit: Unit; barbers: Barber[]
     );
     if (isOwner) {
       setError('');
-      onSuccess({ isOwner: true, barberId: null });
+      onSuccess('owner');
     } else if (barber) {
       setError('');
-      onSuccess({ isOwner: false, barberId: barber.id });
+      onSuccess(barber.id);
     } else {
       setError('E-mail ou senha inválidos.');
     }
@@ -193,11 +197,14 @@ function UnitLogin({ unit, barbers, onSuccess }: { unit: Unit; barbers: Barber[]
 
 /** Casca de uma unidade: barra lateral com módulos liberados + página ativa. */
 function UnitShell({ unit, onExit }: { unit: Unit; onExit: () => void }) {
-  const [activeTab, setActiveTab] = useState<ModuleKey>(unit.modules[0]);
+  const auth = useUnitAuth();
+  // Módulos visíveis = módulos da unidade ∩ permitidos pelo perfil.
+  const visibleModules =
+    auth.allowedModules === 'all' ? unit.modules : unit.modules.filter((m) => auth.allowedModules.includes(m));
 
-  // Garante que a aba ativa continue válida caso a lista de módulos mude.
-  const safeTab = unit.modules.includes(activeTab) ? activeTab : unit.modules[0];
-  const ActivePage = MODULE_PAGES[safeTab];
+  const [activeTab, setActiveTab] = useState<ModuleKey>(visibleModules[0]);
+  const safeTab = visibleModules.includes(activeTab) ? activeTab : visibleModules[0];
+  const ActivePage = safeTab ? MODULE_PAGES[safeTab] : undefined;
 
   return (
     <UnitContextProvider value={unit}>
@@ -205,18 +212,20 @@ function UnitShell({ unit, onExit }: { unit: Unit; onExit: () => void }) {
       {unit.bgImageUrl && (
         <SurfaceBackground imageUrl={unit.bgImageUrl} dark={unit.themeDark} bgColor={unit.bgColor} opacity={unit.bgImageOpacity} blur={unit.bgImageBlur} />
       )}
-      <Sidebar unit={unit} activeTab={safeTab} setActiveTab={setActiveTab} onExit={onExit} />
+      <Sidebar unit={unit} modules={visibleModules} activeTab={safeTab} setActiveTab={setActiveTab} onExit={onExit} />
 
       <main className="flex-1 overflow-y-auto relative z-10 md:pb-0">
         <AnimatePresence mode="wait">
           <motion.div
-            key={safeTab}
+            key={safeTab ?? 'empty'}
             initial={{ opacity: 0, scale: 0.98, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -10 }}
             transition={{ duration: 0.2 }}
           >
-            {ActivePage && <ActivePage />}
+            {ActivePage ? <ActivePage /> : (
+              <div className="p-10 text-center text-slate-500">Seu perfil não tem acesso a nenhum módulo. Fale com o administrador.</div>
+            )}
           </motion.div>
         </AnimatePresence>
       </main>
@@ -226,12 +235,18 @@ function UnitShell({ unit, onExit }: { unit: Unit; onExit: () => void }) {
 }
 
 function AppShell() {
-  const { currentUnit, exitUnit } = usePlatform();
+  const { currentUnit, exitUnit, currentUser } = usePlatform();
   const route = useHashRoute();
 
-  // Links compartilháveis têm prioridade sobre o painel.
+  // Links compartilháveis (cliente/barbearia) têm autenticação própria e
+  // independem do login do sistema pai.
   if (route?.kind === 'cliente') return <ClientPortalRoute unitRef={route.ref} />;
   if (route?.kind === 'barbearia') return <UnitDeepLink unitRef={route.ref} />;
+
+  // Sistema pai exige login.
+  if (!currentUser) {
+    return <PlatformLogin />;
+  }
 
   if (!currentUnit) {
     return <PlatformAdminPage />;

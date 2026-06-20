@@ -132,7 +132,7 @@ export function SchedulePage() {
       <div className="grid md:grid-cols-2 gap-8">
         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
           <h3 className="font-semibold text-slate-900 mb-4">Dias Fixos Fechados</h3>
-          <p className="text-sm text-slate-500 mb-4">Selecione os dias da semana em que a barbearia não abre.</p>
+          <p className="text-sm text-slate-500 mb-4">Selecione os dias da semana em que o estabelecimento não abre.</p>
           <div className="flex flex-wrap gap-2">
             {dayNames.map((name, index) => {
               const isClosed = shopConfig.closedDaysOfWeek.includes(index);
@@ -179,7 +179,7 @@ export function SchedulePage() {
                 onChange={(e) => setNewSpecialIsClosed(e.target.checked)}
                 className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
               />
-              A barbearia estará totalmente fechada neste dia
+              O estabelecimento estará totalmente fechado neste dia
             </label>
             <button
               type="submit"

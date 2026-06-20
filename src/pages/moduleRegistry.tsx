@@ -6,6 +6,7 @@ import { ClientListPage } from './ClientListPage';
 import { DashboardPage } from './DashboardPage';
 import { PixHistoryPage } from './PixHistoryPage';
 import { StockPage } from './StockPage';
+import { UnitPermissionsPage } from './UnitPermissionsPage';
 import { ServicesPage } from './ServicesPage';
 import { TeamPage } from './TeamPage';
 import { SchedulePage } from './SchedulePage';
@@ -20,5 +21,6 @@ export const MODULE_PAGES: Record<ModuleKey, React.ComponentType> = {
   dashboard: DashboardPage,
   servicos: ServicesPage,
   equipe: TeamPage,
+  permissoes: UnitPermissionsPage,
   agenda: SchedulePage,
 };

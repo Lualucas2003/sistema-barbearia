@@ -12,7 +12,9 @@
       "PowerShell(git config --global user.email)",
       "PowerShell(if \\($env:GITHUB_TOKEN\\) {\"GITHUB_TOKEN definido\"} else {\"sem GITHUB_TOKEN\"})",
       "PowerShell(docker --version 2>&1)",
-      "PowerShell(docker info --format '{{.ServerVersion}}' 2>&1)"
+      "PowerShell(docker info --format '{{.ServerVersion}}' 2>&1)",
+      "PowerShell(npm run build 2>&1 | Select-String -Pattern \"built|error\" | Select-Object -Last 3; try { \\(Invoke-WebRequest -Uri \"http://localhost:3000/\" -UseBasicParsing -TimeoutSec 8\\).StatusCode } catch { \"parado\" })",
+      "PowerShell(npm run lint 2>&1)"
     ]
   }
 }

@@ -1,6 +1,6 @@
 {
-  "name": "Sistema de Barbearia",
-  "description": "Sistema de agendamento e gerenciamento para barbearias, com área de cliente, painel do barbeiro e dashboard administrativo.",
+  "name": "Sistema de Agendamento — Estética & Beleza",
+  "description": "Plataforma modular de agendamento e gestão para estabelecimentos de estética e beleza (barbearias, salões, estética, manicure e mais), com área do cliente, área do profissional e painel administrativo.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

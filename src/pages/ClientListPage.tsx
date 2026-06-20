@@ -9,18 +9,18 @@ const brl = (n: number) => `R$ ${n.toFixed(2)}`;
 
 export function ClientListPage() {
   const { barbers, services, queue, addQueueEntry, updateQueueStatus, removeQueueEntry } = useBarberState();
-  const { isOwner, barberId: myBarberId } = useUnitAuth();
+  const { viewAll, barberId: myBarberId } = useUnitAuth();
 
   const [date, setDate] = useState(format(startOfToday(), 'yyyy-MM-dd'));
   const [clientName, setClientName] = useState('');
   const [barberFilter, setBarberFilter] = useState('');
   // Barbeiro só atende a si mesmo; dono escolhe.
-  const barberId = isOwner ? barberFilter : myBarberId ?? '';
+  const barberId = viewAll ? barberFilter : myBarberId ?? '';
   const [serviceIds, setServiceIds] = useState<string[]>([]);
 
   const dayEntries = useMemo(
-    () => queue.filter((q) => q.date === date && (isOwner || q.barberId === myBarberId)),
-    [queue, date, isOwner, myBarberId],
+    () => queue.filter((q) => q.date === date && (viewAll || q.barberId === myBarberId)),
+    [queue, date, viewAll, myBarberId],
   );
   const waiting = dayEntries.filter((q) => q.status === 'waiting');
   const done = dayEntries.filter((q) => q.status === 'done');
@@ -87,7 +87,7 @@ export function ClientListPage() {
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-slate-700 mb-1.5">Profissional (opcional)</span>
-            {isOwner ? (
+            {viewAll ? (
               <select
                 value={barberFilter}
                 onChange={(e) => setBarberFilter(e.target.value)}

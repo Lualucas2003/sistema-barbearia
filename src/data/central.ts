@@ -16,6 +16,7 @@ const EMPTY_UNIT_DATA: UnitData = {
   queue: [],
   pix: [],
   stock: [],
+  roles: [],
   dayConfigs: [],
   shopConfig: { closedDaysOfWeek: [] },
 };

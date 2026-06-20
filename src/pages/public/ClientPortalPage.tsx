@@ -43,7 +43,7 @@ export function ClientPortalPage({ unit }: { unit: Unit }) {
           )}
           <div className="min-w-0">
             <h1 className="font-display text-lg font-bold tracking-wide text-slate-900 uppercase leading-tight truncate">{unit.name}</h1>
-            {unit.tagline && <p className="text-xs text-slate-500 font-medium truncate">{unit.tagline}</p>}
+            {(unit.tagline || unit.segment) && <p className="text-xs text-slate-500 font-medium truncate">{unit.tagline || unit.segment}</p>}
           </div>
         </div>
 
@@ -72,7 +72,7 @@ export function ClientPortalPage({ unit }: { unit: Unit }) {
             Esta unidade não tem agendamento online disponível no momento.
           </div>
         ) : tab === 'agenda' && hasBooking ? (
-          <ClientPage />
+          <AgendaSection />
         ) : (
           <QueueSignup />
         )}
@@ -81,6 +81,118 @@ export function ClientPortalPage({ unit }: { unit: Unit }) {
       <footer className="relative z-10 py-6 text-center text-xs text-slate-400">Agendamento online · {unit.name}</footer>
     </div>
     </UnitContextProvider>
+  );
+}
+
+/** Agenda por horário no portal: sub-abas Agendar / Acompanhar. */
+function AgendaSection() {
+  const [sub, setSub] = useState<'agendar' | 'acompanhar'>('agendar');
+  return (
+    <div>
+      <div className="max-w-xl mx-auto px-4 pt-4">
+        <div className="flex gap-2 bg-slate-100 p-1 rounded-xl">
+          <button
+            onClick={() => setSub('agendar')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg font-medium text-sm transition-colors ${sub === 'agendar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+          >
+            <CalendarDays className="w-4 h-4" /> Agendar
+          </button>
+          <button
+            onClick={() => setSub('acompanhar')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg font-medium text-sm transition-colors ${sub === 'acompanhar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+          >
+            <Users className="w-4 h-4" /> Acompanhar
+          </button>
+        </div>
+      </div>
+      {sub === 'agendar' ? <ClientPage /> : <AppointmentProgress />}
+    </div>
+  );
+}
+
+/** Andamento dos agendamentos do dia (anonimizado, por código). */
+function AppointmentProgress() {
+  const { appointments, services, barbers } = useBarberState();
+  const todayStr = format(startOfToday(), 'yyyy-MM-dd');
+  const [date, setDate] = useState(todayStr);
+  const [viewBarberId, setViewBarberId] = useState('');
+
+  const codeOf = (a: { code?: string; id: string }) => a.code ?? a.id.slice(0, 4).toUpperCase();
+  const serviceNames = (ids: string[]) =>
+    ids.map((id) => services.find((s) => s.id === id)?.name).filter(Boolean).join(', ');
+
+  const dayAppts = appointments
+    .filter((a) => a.date === date && a.status !== 'cancelled' && (!viewBarberId || a.barberId === viewBarberId))
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const pending = dayAppts.filter((a) => a.status === 'scheduled').length;
+  const doneCount = dayAppts.filter((a) => a.status === 'completed').length;
+  const dayLabel = format(new Date(date + 'T00:00:00'), "EEEE, dd 'de' MMMM", { locale: ptBR });
+
+  return (
+    <div className="max-w-xl mx-auto p-4 md:p-8">
+      <header className="text-center mb-5">
+        <h2 className="text-2xl font-display font-bold text-slate-900 uppercase tracking-tight">Acompanhar Agenda</h2>
+        <p className="text-sm text-slate-500 mt-1 capitalize">{dayLabel}</p>
+      </header>
+
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm mb-5 flex items-center justify-center gap-3 flex-wrap">
+        <CalendarDays className="w-5 h-5 text-slate-400" />
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-600" />
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-semibold text-slate-900 flex items-center gap-2"><Users className="w-4 h-4 text-slate-400" /> Agendamentos do dia</h3>
+            <div className="flex gap-2 text-xs shrink-0">
+              <span className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full font-medium">{pending} agendados</span>
+              <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full font-medium">{doneCount} concluídos</span>
+            </div>
+          </div>
+          {barbers.length > 0 && (
+            <select value={viewBarberId} onChange={(e) => setViewBarberId(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-600">
+              <option value="">Todos os profissionais</option>
+              {barbers.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {dayAppts.length === 0 ? (
+          <div className="p-8 text-center text-slate-500 text-sm">
+            <Clock className="w-8 h-8 mx-auto mb-2 text-slate-300" /> Nenhum agendamento neste dia.
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {dayAppts.map((a) => {
+              const barber = barbers.find((b) => b.id === a.barberId);
+              const done = a.status === 'completed';
+              return (
+                <li key={a.id} className={`flex items-center gap-3 px-5 py-3 ${done ? 'opacity-60' : ''}`}>
+                  <div className="w-14 shrink-0 text-center">
+                    <div className="text-sm font-bold text-slate-900">{a.time}</div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-mono font-bold tracking-widest text-slate-900">{codeOf(a)}</div>
+                    <div className="text-xs text-slate-400 truncate">
+                      {!viewBarberId && barber ? `${barber.name}` : ''}
+                      {a.serviceIds.length > 0 ? `${!viewBarberId && barber ? ' · ' : ''}${serviceNames(a.serviceIds)}` : ''}
+                    </div>
+                  </div>
+                  {done ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full"><CheckCircle2 className="w-3.5 h-3.5" /> Concluído</span>
+                  ) : (
+                    <span className="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Agendado</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="px-5 py-3 text-[11px] text-slate-400 border-t border-slate-100">Cada agendamento é identificado por um código. Os nomes não são exibidos.</p>
+      </div>
+    </div>
   );
 }
 

@@ -41,7 +41,7 @@ export function StockPage() {
           <h1 className="text-2xl md:text-3xl font-display font-bold text-slate-900 uppercase tracking-tight flex items-center gap-2">
             <Boxes className="w-7 h-7 text-blue-600" /> Controle de Estoque
           </h1>
-          <p className="text-sm md:text-base text-slate-500 mt-1">Materiais e equipamentos da barbearia.</p>
+          <p className="text-sm md:text-base text-slate-500 mt-1">Materiais e equipamentos do estabelecimento.</p>
         </div>
         {isOwner && (
           <button onClick={() => setMode({ kind: 'create' })} className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm">

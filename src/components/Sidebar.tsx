@@ -6,13 +6,14 @@ import type { ModuleKey, Unit } from '../types';
 
 type SidebarProps = {
   unit: Unit;
+  modules: ModuleKey[];
   activeTab: ModuleKey;
   setActiveTab: (tab: ModuleKey) => void;
   onExit: () => void;
 };
 
-export function Sidebar({ unit, activeTab, setActiveTab, onExit }: SidebarProps) {
-  const tabs = orderModules(unit.modules);
+export function Sidebar({ unit, modules, activeTab, setActiveTab, onExit }: SidebarProps) {
+  const tabs = orderModules(modules);
 
   return (
     <nav className="w-full h-[72px] pb-[env(safe-area-inset-bottom)] md:w-64 md:h-screen md:pb-0 bg-white border-t md:border-t-0 md:border-r border-slate-200 flex flex-row md:flex-col md:pt-8 md:pb-4 shrink-0 md:overflow-y-auto z-50">
@@ -36,7 +37,7 @@ export function Sidebar({ unit, activeTab, setActiveTab, onExit }: SidebarProps)
             <h1 className="font-display text-lg font-bold tracking-wide text-slate-900 uppercase leading-tight truncate">
               {unit.name}
             </h1>
-            {unit.tagline && <p className="text-xs text-slate-500 font-medium truncate">{unit.tagline}</p>}
+            {(unit.tagline || unit.segment) && <p className="text-xs text-slate-500 font-medium truncate">{unit.tagline || unit.segment}</p>}
           </div>
         </div>
       </div>

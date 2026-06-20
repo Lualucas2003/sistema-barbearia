@@ -1,5 +1,5 @@
 import React, { createContext, useContext, ReactNode } from 'react';
-import { Barber, Service, Appointment, DayConfig, ShopConfig, UnitData, QueueEntry, PixPayment, StockItem } from '../types';
+import { Barber, Service, Appointment, DayConfig, ShopConfig, UnitData, QueueEntry, PixPayment, StockItem, UnitRole } from '../types';
 import { storageKey, usePersistedState, makeId } from '../data/store';
 
 interface BarberContextType {
@@ -22,27 +22,64 @@ interface BarberContextType {
   addService: (service: Omit<Service, 'id'>) => void;
   updateService: (id: string, service: Omit<Service, 'id'>) => void;
   removeService: (id: string) => void;
-  addAppointment: (appointment: Omit<Appointment, 'id' | 'status'>) => void;
+  addAppointment: (appointment: Omit<Appointment, 'id' | 'status' | 'code'>) => Appointment;
   updateAppointmentStatus: (id: string, status: Appointment['status']) => void;
   updateDayConfig: (config: DayConfig) => void;
   updateShopConfig: (config: ShopConfig) => void;
   addBarber: (barber: Omit<Barber, 'id'>) => void;
+  updateBarber: (id: string, patch: Partial<Omit<Barber, 'id'>>) => void;
   removeBarber: (id: string) => void;
+  roles: UnitRole[];
+  addRole: (role: Omit<UnitRole, 'id'>) => void;
+  updateRole: (id: string, patch: Partial<Omit<UnitRole, 'id'>>) => void;
+  removeRole: (id: string) => void;
 }
 
 const defaultBarbers: Barber[] = [
-  { id: '1', name: 'Diego "Navalha"', photoUrl: 'https://i.pravatar.cc/150?u=diego' },
-  { id: '2', name: 'Carlos Fade', photoUrl: 'https://i.pravatar.cc/150?u=carlos' },
-  { id: '3', name: 'Marcos Silva', photoUrl: 'https://i.pravatar.cc/150?u=marcos' },
+  { id: '1', name: 'Ana Paula', photoUrl: 'https://i.pravatar.cc/150?u=ana' },
+  { id: '2', name: 'Bruno Souza', photoUrl: 'https://i.pravatar.cc/150?u=bruno' },
+  { id: '3', name: 'Carla Mendes', photoUrl: 'https://i.pravatar.cc/150?u=carla' },
 ];
 
 const defaultServices: Service[] = [
-  { id: '1', name: 'Corte na Tesoura', price: 40, durationMinutes: 30 },
-  { id: '2', name: 'Corte Degradê (Fade)', price: 45, durationMinutes: 45 },
-  { id: '3', name: 'Barba Terapia', price: 35, durationMinutes: 30 },
-  { id: '4', name: 'Corte + Barba', price: 70, durationMinutes: 60 },
-  { id: '5', name: 'Luzes / Platinado', price: 120, durationMinutes: 90 },
+  { id: '1', name: 'Corte feminino', price: 70, durationMinutes: 60 },
+  { id: '2', name: 'Corte masculino', price: 40, durationMinutes: 30 },
+  { id: '3', name: 'Manicure', price: 45, durationMinutes: 45 },
+  { id: '4', name: 'Design de sobrancelha', price: 35, durationMinutes: 30 },
+  { id: '5', name: 'Limpeza de pele', price: 120, durationMinutes: 90 },
 ];
+
+const defaultRoles = (): UnitData['roles'] => [
+  { id: 'perfil-barbeiro', name: 'Profissional', modules: ['barbeiro', 'lista'], viewAll: false, editServices: false, manageTeam: false },
+  { id: 'perfil-recepcao', name: 'Recepção', modules: ['barbeiro', 'lista', 'agendamento', 'dashboard'], viewAll: true, editServices: false, manageTeam: false },
+];
+
+/**
+ * Dados iniciais de uma unidade RECÉM-CRIADA: apenas 1 profissional (o dono),
+ * sem agendamentos/itens fictícios. Serviços e perfis vêm como exemplo.
+ */
+export function buildInitialUnitData(owner?: { name?: string; email?: string; password?: string }): UnitData {
+  const ownerName = owner?.name?.trim() || (owner?.email ? owner.email.split('@')[0] : '') || 'Dono(a)';
+  return {
+    barbers: [
+      {
+        id: makeId(),
+        name: ownerName,
+        photoUrl: `https://i.pravatar.cc/150?u=${encodeURIComponent(owner?.email || ownerName)}`,
+        email: owner?.email,
+        password: owner?.password ?? '123',
+      },
+    ],
+    services: defaultServices,
+    appointments: [],
+    queue: [],
+    pix: [],
+    stock: [],
+    roles: defaultRoles(),
+    dayConfigs: [],
+    shopConfig: { closedDaysOfWeek: [0] }, // Domingo fechado por padrão
+  };
+}
 
 // Dados iniciais de uma unidade recém-criada.
 function seedUnitData(): UnitData {
@@ -61,6 +98,7 @@ function seedUnitData(): UnitData {
       { id: 's1', name: 'Lâmina descartável', category: 'Consumível', quantity: 50, minQuantity: 10, unitPrice: 1.5, usesPerClient: 1, durabilityValue: 1, durabilityUnit: 'dias', createdAt: new Date(0).toISOString() },
       { id: 's2', name: 'Máquina de corte', category: 'Equipamento', quantity: 3, minQuantity: 1, unitPrice: 350, durabilityValue: 24, durabilityUnit: 'meses', maintenanceIntervalDays: 90, lastMaintenance: today, createdAt: new Date(0).toISOString() },
     ],
+    roles: defaultRoles(),
     dayConfigs: [],
     shopConfig: { closedDaysOfWeek: [0] }, // Domingo fechado por padrão
   };
@@ -146,9 +184,10 @@ export function BarberProvider({ unitId, children }: { unitId: string; children:
     }));
   };
 
-  const addAppointment = (appointment: Omit<Appointment, 'id' | 'status'>) => {
-    const newAppointment: Appointment = { ...appointment, id: makeId(), status: 'scheduled' };
+  const addAppointment = (appointment: Omit<Appointment, 'id' | 'status' | 'code'>) => {
+    const newAppointment: Appointment = { ...appointment, id: makeId(), code: makeQueueCode(), status: 'scheduled' };
     setData((d) => ({ ...d, appointments: [...d.appointments, newAppointment] }));
+    return newAppointment;
   };
 
   const addBarber = (barber: Omit<Barber, 'id'>) => {
@@ -156,8 +195,27 @@ export function BarberProvider({ unitId, children }: { unitId: string; children:
     setData((d) => ({ ...d, barbers: [...d.barbers, newBarber] }));
   };
 
+  const updateBarber = (id: string, patch: Partial<Omit<Barber, 'id'>>) => {
+    setData((d) => ({ ...d, barbers: d.barbers.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
+  };
+
   const removeBarber = (id: string) => {
     setData((d) => ({ ...d, barbers: d.barbers.filter((b) => b.id !== id) }));
+  };
+
+  const roles = data.roles ?? [];
+  const addRole = (role: Omit<UnitRole, 'id'>) => {
+    setData((d) => ({ ...d, roles: [...(d.roles ?? []), { ...role, id: makeId() }] }));
+  };
+  const updateRole = (id: string, patch: Partial<Omit<UnitRole, 'id'>>) => {
+    setData((d) => ({ ...d, roles: (d.roles ?? []).map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
+  };
+  const removeRole = (id: string) => {
+    setData((d) => ({
+      ...d,
+      roles: (d.roles ?? []).filter((r) => r.id !== id),
+      barbers: d.barbers.map((b) => (b.roleId === id ? { ...b, roleId: undefined } : b)),
+    }));
   };
 
   const updateAppointmentStatus = (id: string, status: Appointment['status']) => {
@@ -210,7 +268,12 @@ export function BarberProvider({ unitId, children }: { unitId: string; children:
         updateDayConfig,
         updateShopConfig,
         addBarber,
+        updateBarber,
         removeBarber,
+        roles,
+        addRole,
+        updateRole,
+        removeRole,
       }}
     >
       {children}

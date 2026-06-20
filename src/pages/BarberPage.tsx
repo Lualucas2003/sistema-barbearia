@@ -10,12 +10,12 @@ import { TIME_SLOTS } from '../constants';
 import type { QueueEntry, Service } from '../types';
 
 export function BarberPage() {
-  const { barbers, appointments, services, addAppointment, queue, updateQueueStatus } = useBarberState();
+  const { barbers, appointments, services, addAppointment, queue, updateQueueStatus, updateAppointmentStatus } = useBarberState();
   const currentUnit = useCurrentUnit();
-  const { isOwner, barberId: myBarberId } = useUnitAuth();
+  const { viewAll, barberId: myBarberId } = useUnitAuth();
   // Barbeiro fica travado em si mesmo; dono pode escolher.
   const [selectedBarberId, setSelectedBarberId] = useState<string>(
-    (!isOwner && myBarberId) || barbers[0]?.id || '',
+    (!viewAll && myBarberId) || barbers[0]?.id || '',
   );
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'queue'>('week');
 
@@ -88,12 +88,12 @@ export function BarberPage() {
     <div className="max-w-6xl mx-auto p-4 md:p-8 pb-20">
       <header className="mb-6 md:mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-6 pb-6 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl md:text-3xl font-display font-bold text-slate-900 uppercase tracking-tight">E aí, Barbeiro!</h1>
+          <h1 className="text-2xl md:text-3xl font-display font-bold text-slate-900 uppercase tracking-tight">Minha Agenda</h1>
           <p className="text-sm md:text-base text-slate-500 mt-1 md:mt-2">Acompanhe seus horários e serviços.</p>
         </div>
         
         <div className="w-full md:w-64 flex flex-col gap-4">
-          {isOwner ? (
+          {viewAll ? (
             <select
               value={selectedBarberId}
               onChange={(e) => setSelectedBarberId(e.target.value)}
@@ -153,7 +153,7 @@ export function BarberPage() {
 
       {activeView === 'queue' ? (
         <QueueView
-          entries={queue.filter((q) => q.date === todayStr && (q.barberId === selectedBarberId || (isOwner && !q.barberId)))}
+          entries={queue.filter((q) => q.date === todayStr && (q.barberId === selectedBarberId || (viewAll && !q.barberId)))}
           services={services}
           onDone={(id) => updateQueueStatus(id, 'done')}
           onNoShow={(id) => updateQueueStatus(id, 'cancelled')}
@@ -201,19 +201,25 @@ export function BarberPage() {
                   <div className="flex-1 p-1.5 bg-slate-50/50">
                     {startingApp ? (
                       <div className="h-full w-full bg-white border border-blue-200 rounded-lg shadow-sm flex flex-col md:flex-row md:items-center p-3 relative overflow-hidden">
-                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500"></div>
+                        <div className={`absolute left-0 top-0 bottom-0 w-1 ${startingApp.status === 'completed' ? 'bg-emerald-500' : 'bg-blue-500'}`}></div>
                         <div className="flex-1 pl-2">
-                          <h3 className="font-semibold text-slate-900 text-sm md:text-base flex items-center gap-2">
+                          <h3 className="font-semibold text-slate-900 text-sm md:text-base flex items-center gap-2 flex-wrap">
                             <User className="w-4 h-4 text-slate-500" />
                             {startingApp.clientName}
+                            <span className="font-mono text-xs tracking-widest text-blue-600 bg-blue-50 px-2 py-0.5 rounded">{startingApp.code ?? startingApp.id.slice(0, 4).toUpperCase()}</span>
+                            {startingApp.status === 'completed' && <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Concluído</span>}
                           </h3>
                           <p className="text-slate-500 text-xs md:text-sm mt-1 mb-2 md:mb-0">
                             {startingApp.serviceIds.map(id => services.find(s => s.id === id)?.name).filter(Boolean).join(', ')}
                           </p>
                         </div>
-                        <div className="text-left md:text-right pl-2 md:pl-0 flex flex-col items-start md:items-end w-full md:w-auto">
-                           <span className="text-xs text-slate-500">Valor</span>
+                        <div className="text-left md:text-right pl-2 md:pl-0 flex flex-col items-start md:items-end gap-2 w-full md:w-auto">
                            <span className="font-bold text-slate-900 text-sm">R$ {startingApp.price.toFixed(2)}</span>
+                           {startingApp.status === 'completed' ? (
+                             <button onClick={() => updateAppointmentStatus(startingApp.id, 'scheduled')} className="text-xs font-medium text-slate-500 hover:bg-slate-100 px-2 py-1 rounded-lg transition-colors">Reabrir</button>
+                           ) : (
+                             <button onClick={() => updateAppointmentStatus(startingApp.id, 'completed')} className="flex items-center gap-1 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 rounded-lg transition-colors"><CheckCircle2 className="w-3.5 h-3.5" /> Concluir</button>
+                           )}
                         </div>
                       </div>
                     ) : runningApp ? (

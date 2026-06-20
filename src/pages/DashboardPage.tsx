@@ -19,11 +19,11 @@ export function DashboardPage() {
   const scale = shadeScale(getTheme(currentUnit?.themeId).primary, dark);
   const tones = chartTones(getTheme(currentUnit?.themeId).primary, dark);
 
-  const { isOwner, barberId: myBarberId } = useUnitAuth();
+  const { viewAll, barberId: myBarberId } = useUnitAuth();
   const [period, setPeriod] = useState<Period>('mensal');
   // Barbeiro vê somente os próprios clientes (filtro travado).
   const [barberFilter, setBarberFilter] = useState('');
-  const barberId = isOwner ? barberFilter : myBarberId ?? '';
+  const barberId = viewAll ? barberFilter : myBarberId ?? '';
   const [serviceId, setServiceId] = useState('');
 
   const startStr = useMemo(
@@ -142,7 +142,7 @@ export function DashboardPage() {
         </label>
         <label>
           <span className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Profissional</span>
-          {isOwner ? (
+          {viewAll ? (
             <select value={barberFilter} onChange={(e) => setBarberFilter(e.target.value)} className={selectCls}>
               <option value="">Todos</option>
               {barbers.map((b) => (

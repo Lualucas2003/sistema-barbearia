@@ -5,6 +5,22 @@ export type Barber = {
   /** Login do barbeiro para acessar o sistema da barbearia. */
   email?: string;
   password?: string;
+  /** Perfil de acesso (permissões) dentro da unidade. */
+  roleId?: string;
+};
+
+/** Perfil de acesso DENTRO da unidade (controla o que o barbeiro pode fazer). */
+export type UnitRole = {
+  id: string;
+  name: string;
+  /** Módulos que este perfil pode acessar (subconjunto dos módulos da unidade). */
+  modules: ModuleKey[];
+  /** Vê dados de todos os profissionais (senão, apenas os próprios). */
+  viewAll: boolean;
+  /** Pode criar/editar serviços. */
+  editServices: boolean;
+  /** Pode gerenciar a equipe. */
+  manageTeam: boolean;
 };
 
 export type Service = {
@@ -16,6 +32,8 @@ export type Service = {
 
 export type Appointment = {
   id: string;
+  /** Código curto que identifica o agendamento (ex.: "A3FK"). */
+  code?: string;
   barberId: string;
   serviceIds: string[];
   clientName: string;
@@ -99,6 +117,7 @@ export type ModuleKey =
   | 'estoque'
   | 'servicos'
   | 'equipe'
+  | 'permissoes'
   | 'agenda';
 
 /** Desconto aplicado sobre a mensalidade. */
@@ -109,6 +128,38 @@ export type Discount = {
   /** 'forever' = vale para sempre; 'period' = vale por `months` meses. */
   scope: 'forever' | 'period';
   months?: number;
+};
+
+/** Permissões (seções) do sistema pai. */
+export type PlatformPermission =
+  | 'overview'
+  | 'units'
+  | 'services'
+  | 'payments'
+  | 'modules'
+  | 'settings'
+  | 'users'
+  | 'roles';
+
+/** Perfil de acesso do sistema pai: um conjunto reutilizável de permissões. */
+export type PlatformRole = {
+  id: string;
+  name: string;
+  permissions: PlatformPermission[];
+};
+
+/** Usuário do sistema pai (Administração Geral). */
+export type PlatformUser = {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  /** Super admin tem acesso total (todas as permissões + gestão de usuários). */
+  isSuperAdmin: boolean;
+  /** Perfil atribuído. Se definido, as permissões vêm do perfil. */
+  roleId?: string;
+  /** Permissões personalizadas (usadas quando não há perfil). */
+  permissions: PlatformPermission[];
 };
 
 /** Uma automação contratável (catálogo gerenciado pelo Admin Geral). */
@@ -140,8 +191,10 @@ export type GeoLocation = {
 export type Unit = {
   id: string;
   name: string;
-  /** Subtítulo/segmento exibido na barra lateral. */
+  /** Subtítulo exibido na barra lateral. */
   tagline?: string;
+  /** Segmento/tipo de negócio (barbearia, salão, estética, etc.). */
+  segment?: string;
   /** Logo da barbearia (data URL). */
   logoUrl?: string;
   /** Tema de cores (ver src/data/themes.ts). */
@@ -187,6 +240,7 @@ export type UnitData = {
   queue: QueueEntry[];
   pix: PixPayment[];
   stock: StockItem[];
+  roles: UnitRole[];
   dayConfigs: DayConfig[];
   shopConfig: ShopConfig;
 };

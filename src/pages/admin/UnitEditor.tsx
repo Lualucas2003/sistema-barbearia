@@ -15,6 +15,7 @@ import { usePlatform } from '../../context/PlatformContext';
 import { MODULES, MODULE_KEYS } from '../../data/modules';
 import { fileToResizedDataUrl } from '../../data/image';
 import { THEMES, DEFAULT_THEME_ID, getTheme, themeVars, shadeScale } from '../../data/themes';
+import { SEGMENTS, DEFAULT_SEGMENT } from '../../data/segments';
 import { Moon, Sun, KeyRound, Monitor, Smartphone } from 'lucide-react';
 import {
   MONTHLY_FEE,
@@ -36,6 +37,7 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
   // Básico
   const [name, setName] = useState(unit?.name ?? '');
   const [tagline, setTagline] = useState(unit?.tagline ?? '');
+  const [segment, setSegment] = useState(unit?.segment ?? DEFAULT_SEGMENT);
 
   // Logo
   const [logoUrl, setLogoUrl] = useState(unit?.logoUrl ?? '');
@@ -186,12 +188,13 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
       themeId, themeDark, bgColor: bgColor || undefined, bgImageUrl: bgImage || undefined, bgImageOpacity: bgOpacity, bgImageBlur: bgBlur,
       clientThemeId: cThemeId, clientThemeDark: cThemeDark, clientBgColor: cBgColor || undefined, clientBgImageUrl: cBgImage || undefined, clientBgImageOpacity: cBgOpacity, clientBgImageBlur: cBgBlur,
     };
-    const payload = { name, tagline, logoUrl: logoUrl || undefined, ...appearance, ownerEmail, ownerPassword: ownerPassword || '123', modules, location, instagram, automationIds, billing: previewBilling };
+    const payload = { name, tagline, segment, logoUrl: logoUrl || undefined, ...appearance, ownerEmail, ownerPassword: ownerPassword || '123', modules, location, instagram, automationIds, billing: previewBilling };
 
     if (isEditing && unit) {
       updateUnit(unit.id, {
         name: name.trim(),
         tagline: tagline.trim() || undefined,
+        segment: segment || undefined,
         logoUrl: logoUrl || undefined,
         ...appearance,
         ownerEmail: ownerEmail.trim() || undefined,
@@ -229,7 +232,7 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
         <div className="flex flex-col sm:flex-row gap-6">
           {/* Logo */}
           <div className="shrink-0">
-            <span className="block text-sm font-medium text-slate-700 mb-2">Logo da barbearia</span>
+            <span className="block text-sm font-medium text-slate-700 mb-2">Logo do estabelecimento</span>
             <div className="flex items-center gap-3">
               <div className="w-20 h-20 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
                 {logoUrl ? (
@@ -254,13 +257,20 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
             <p className="text-[11px] text-slate-400 mt-2 max-w-[16rem]">PNG ou JPG. A imagem é reduzida para até 256px automaticamente.</p>
           </div>
 
-          {/* Nome / subtítulo */}
+          {/* Nome / segmento / subtítulo */}
           <div className="grid sm:grid-cols-2 gap-5 flex-1 content-start">
-            <Field label="Nome da unidade *">
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Barbearia Centro" className={inputCls} autoFocus required />
+            <Field label="Nome do estabelecimento *">
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Studio Bella" className={inputCls} autoFocus required />
+            </Field>
+            <Field label="Segmento">
+              <select value={segment} onChange={(e) => setSegment(e.target.value)} className={inputCls}>
+                {SEGMENTS.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
             </Field>
             <Field label="Subtítulo (opcional)">
-              <input type="text" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Ex: Unidade Shopping" className={inputCls} />
+              <input type="text" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Ex: Beleza & Estética" className={inputCls} />
             </Field>
           </div>
         </div>
@@ -304,7 +314,7 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
               type="text"
               value={instagram.replace(/^@/, '')}
               onChange={(e) => setInstagram(e.target.value)}
-              placeholder="suabarbearia"
+              placeholder="seustudio"
               className="flex-1 bg-transparent px-2 py-2.5 text-sm text-slate-900 focus:outline-none"
             />
           </div>
@@ -314,12 +324,12 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
       {/* Login de acesso */}
       <Card title="Acesso do administrador da unidade" icon={<KeyRound className="w-4 h-4 text-slate-400" />}>
         <p className="text-sm text-slate-500 mb-4">
-          Login do <strong>administrador desta unidade</strong> (acesso total ao sistema da barbearia, pelo link da barbearia).
-          Os barbeiros têm acesso restrito e são cadastrados na aba Equipe, dentro do sistema.
+          Login do <strong>administrador desta unidade</strong> (acesso total ao sistema do estabelecimento, pelo link do estabelecimento).
+          Os profissionais têm acesso restrito e são cadastrados na aba Equipe, dentro do sistema.
         </p>
         <div className="grid sm:grid-cols-2 gap-5">
           <Field label="E-mail do administrador *">
-            <input type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="admin@barbearia.com" className={inputCls} required />
+            <input type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="admin@estabelecimento.com" className={inputCls} required />
           </Field>
           <Field label="Senha">
             <input type="text" value={ownerPassword} onChange={(e) => setOwnerPassword(e.target.value)} placeholder="123" className={inputCls} />
@@ -331,13 +341,13 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
       {/* Aparência (separada por tela) */}
       <Card title="Aparência">
         <p className="text-sm text-slate-500 mb-4">
-          Personalize cores, modo e fundo. Você pode configurar separadamente a <strong>tela dos barbeiros</strong> e a <strong>tela do cliente</strong> (agendamento).
+          Personalize cores, modo e fundo. Você pode configurar separadamente a <strong>tela dos profissionais</strong> e a <strong>tela do cliente</strong> (agendamento).
         </p>
 
         {/* Seletor de escopo */}
         <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg mb-5">
           <button type="button" onClick={() => setScope('barbeiros')} className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${scope === 'barbeiros' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
-            Tela dos barbeiros
+            Tela dos profissionais
           </button>
           <button type="button" onClick={() => setScope('cliente')} className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${scope === 'cliente' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
             Tela do cliente
@@ -379,7 +389,7 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Pré-visualização — {scope === 'barbeiros' ? 'barbeiros' : 'cliente'}
+                Pré-visualização — {scope === 'barbeiros' ? 'profissionais' : 'cliente'}
               </span>
               <div className="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg">
                 <button type="button" onClick={() => setPreviewDevice('desktop')} title="Computador" className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${previewDevice === 'desktop' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>

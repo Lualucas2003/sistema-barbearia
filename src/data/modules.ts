@@ -8,6 +8,7 @@ import {
   ListChecks,
   QrCode,
   Boxes,
+  ShieldHalf,
   type LucideIcon,
 } from 'lucide-react';
 import type { ModuleKey } from '../types';
@@ -40,8 +41,8 @@ export const MODULES: ModuleDef[] = [
   },
   {
     key: 'barbeiro',
-    label: 'Área do Barbeiro',
-    short: 'Barbeiro',
+    label: 'Área do Profissional',
+    short: 'Profissional',
     description: 'Agenda do profissional em visão de dia/semana, com criação rápida de horários.',
     icon: Scissors,
     group: 'Operação',
@@ -92,6 +93,14 @@ export const MODULES: ModuleDef[] = [
     short: 'Equipe',
     description: 'Cadastro de profissionais e desempenho de cada um.',
     icon: Users,
+    group: 'Gestão',
+  },
+  {
+    key: 'permissoes',
+    label: 'Perfis e Permissões',
+    short: 'Permissões',
+    description: 'Perfis de acesso dos profissionais: módulos visíveis e o que podem editar.',
+    icon: ShieldHalf,
     group: 'Gestão',
   },
   {

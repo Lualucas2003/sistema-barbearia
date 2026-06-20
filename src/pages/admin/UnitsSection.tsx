@@ -139,7 +139,7 @@ export function UnitsSection() {
                     onClick={() => setLink({ unit, kind: 'barbearia' })}
                     className="flex items-center gap-1.5 text-sm font-medium text-amber-600 hover:bg-amber-50 px-3 py-1.5 rounded-lg transition-colors"
                   >
-                    <Store className="w-4 h-4" /> Link da barbearia
+                    <Store className="w-4 h-4" /> Link do estabelecimento
                   </button>
                   <button
                     onClick={() => setMode({ kind: 'edit', unit })}
@@ -175,7 +175,7 @@ export function UnitsSection() {
 function LinkModal({ unit, kind, onClose }: { unit: Unit; kind: 'cliente' | 'barbearia'; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   const isClient = kind === 'cliente';
-  const path = isClient ? 'empresa' : 'barbearia';
+  const path = isClient ? 'agendamento' : 'empresa';
   const url = `${window.location.origin}${window.location.pathname}#/${path}/${slugify(unit.name)}`;
 
   const copy = async () => {
@@ -195,7 +195,7 @@ function LinkModal({ unit, kind, onClose }: { unit: Unit; kind: 'cliente' | 'bar
       ? 'agendar horário e entrar na lista de espera.'
       : 'agendar horário.';
 
-  const title = isClient ? 'Link do cliente' : 'Link da barbearia';
+  const title = isClient ? 'Link do cliente' : 'Link do estabelecimento';
   const Icon = isClient ? Link2 : Store;
   const accent = isClient ? 'text-emerald-600' : 'text-amber-600';
   const btn = isClient ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700';
@@ -217,7 +217,7 @@ function LinkModal({ unit, kind, onClose }: { unit: Unit; kind: 'cliente' | 'bar
             {isClient ? (
               <>Compartilhe com os clientes de <strong className="text-slate-700">{unit.name}</strong>. A página permite {clientDesc}</>
             ) : (
-              <>Link de acesso ao <strong className="text-slate-700">sistema operacional</strong> de {unit.name} (área da equipe: agenda, lista de espera, dashboard e gestão). Use nos dispositivos da barbearia.</>
+              <>Link de acesso ao <strong className="text-slate-700">sistema operacional</strong> de {unit.name} (área da equipe: agenda, lista de espera, dashboard e gestão). Use nos dispositivos do estabelecimento.</>
             )}
           </p>
 

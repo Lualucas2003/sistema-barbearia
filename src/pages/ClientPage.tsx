@@ -20,6 +20,7 @@ export function ClientPage() {
   const [clientName, setClientName] = useState('');
   const [phone, setPhone] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
+  const [successCode, setSuccessCode] = useState('');
 
   const [currentMonth, setCurrentMonth] = useState<Date>(startOfMonth(startOfToday()));
 
@@ -99,7 +100,7 @@ export function ClientPage() {
       return sum + (service?.price || 0);
     }, 0);
 
-    addAppointment({
+    const appt = addAppointment({
       barberId: selectedBarberId,
       serviceIds: selectedServiceIds,
       clientName,
@@ -109,6 +110,7 @@ export function ClientPage() {
       price: totalPrice,
     });
 
+    setSuccessCode(appt.code ?? '');
     setIsSuccess(true);
   };
 
@@ -120,6 +122,7 @@ export function ClientPage() {
     setClientName('');
     setPhone('');
     setIsSuccess(false);
+    setSuccessCode('');
   };
 
   if (isSuccess) {
@@ -134,11 +137,18 @@ export function ClientPage() {
             <CheckCircle2 className="w-10 h-10" />
           </div>
           <h2 className="text-3xl font-display font-bold text-slate-900 mb-2">Agendado!</h2>
-          <p className="text-slate-500 mb-8">
+          <p className="text-slate-500 mb-6">
             Seu horário foi marcado com sucesso. Te esperamos no dia{' '}
             <strong className="text-slate-900">{selectedDate ? format(selectedDate, 'dd/MM/yyyy') : ''}</strong> às{' '}
             <strong className="text-slate-900">{selectedTime}</strong>.
           </p>
+          {successCode && (
+            <div className="inline-flex flex-col items-center bg-slate-50 border border-slate-200 rounded-xl px-8 py-4 mb-6">
+              <span className="text-xs text-slate-500">Código do agendamento</span>
+              <span className="text-3xl font-display font-bold tracking-[0.2em] text-blue-600">{successCode}</span>
+              <span className="text-[11px] text-slate-400 mt-1">Acompanhe o andamento pela aba “Acompanhar”.</span>
+            </div>
+          )}
           <button
             onClick={resetFlow}
             className="bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-8 rounded-lg w-full transition-colors"

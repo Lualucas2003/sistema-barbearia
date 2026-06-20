@@ -1,11 +1,27 @@
-import React from 'react';
-import { Download, Trash2, Database } from 'lucide-react';
+import React, { useState } from 'react';
+import { Download, Trash2, Database, UploadCloud } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 import { readUnitData } from '../../data/central';
+import { uploadLocalDataToServer } from '../../data/store';
 
 /** Configurações da plataforma: exportar/limpar dados centralizados. */
 export function SettingsSection() {
   const { units } = usePlatform();
+  const [syncing, setSyncing] = useState(false);
+  const [syncMsg, setSyncMsg] = useState('');
+
+  const syncToServer = async () => {
+    setSyncing(true);
+    setSyncMsg('');
+    try {
+      const n = await uploadLocalDataToServer();
+      setSyncMsg(`${n} registro(s) enviados ao servidor.`);
+    } catch {
+      setSyncMsg('Falha ao enviar. O servidor/API está disponível?');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const exportAll = () => {
     const dump = {
@@ -37,15 +53,25 @@ export function SettingsSection() {
           <h2 className="font-semibold text-slate-900">Armazenamento</h2>
         </div>
         <p className="text-sm text-slate-500 mb-4">
-          Os dados hoje ficam centralizados no navegador (localStorage). Quando o banco de dados estiver pronto,
-          a troca acontece apenas na camada de persistência — o painel continua igual.
+          Os dados deste navegador podem ser enviados para o servidor (PostgreSQL),
+          ficando disponíveis em qualquer dispositivo.
         </p>
-        <button
-          onClick={exportAll}
-          className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-lg font-medium text-sm transition-colors"
-        >
-          <Download className="w-4 h-4" /> Exportar backup (JSON)
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={syncToServer}
+            disabled={syncing}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-4 py-2.5 rounded-lg font-medium text-sm transition-colors"
+          >
+            <UploadCloud className="w-4 h-4" /> {syncing ? 'Enviando...' : 'Enviar dados deste navegador ao servidor'}
+          </button>
+          <button
+            onClick={exportAll}
+            className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-lg font-medium text-sm transition-colors"
+          >
+            <Download className="w-4 h-4" /> Exportar backup (JSON)
+          </button>
+        </div>
+        {syncMsg && <p className="text-sm text-slate-600 mt-3">{syncMsg}</p>}
       </div>
 
       <div className="bg-white border border-red-200 rounded-xl p-6 shadow-sm">

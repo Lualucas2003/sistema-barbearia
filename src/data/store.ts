@@ -88,9 +88,39 @@ async function deleteFromApi(key: string): Promise<void> {
   }
 }
 
+/** Envia uma chave já serializada (JSON cru do localStorage) para a API. */
+async function putRaw(key: string, rawJson: string): Promise<void> {
+  await fetch(`/api/state/${encodeURIComponent(key)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: rawJson,
+  });
+}
+
+/** Sobe TODAS as chaves deste navegador (prefixo do app) para o servidor. */
+export async function uploadLocalDataToServer(): Promise<number> {
+  if (!isBrowser) return 0;
+  let count = 0;
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (!k || !k.startsWith(`${PREFIX}:`)) continue;
+    const raw = window.localStorage.getItem(k);
+    if (raw == null) continue;
+    try {
+      await putRaw(k, raw);
+      count++;
+    } catch {
+      /* ignora */
+    }
+  }
+  return count;
+}
+
 /**
  * Carrega o estado do servidor para o localStorage ANTES de renderizar o app.
- * Se a API não existir (dev sem servidor), segue usando só o localStorage.
+ * - Servidor com dados: hidrata o localStorage a partir dele.
+ * - Servidor vazio: sobe os dados locais deste navegador (primeira sincronização).
+ * - Sem API (dev sem servidor): segue usando só o localStorage.
  */
 export async function hydrateFromApi(): Promise<void> {
   if (!isBrowser) return;
@@ -99,6 +129,12 @@ export async function hydrateFromApi(): Promise<void> {
     if (!res.ok) return;
     const data = (await res.json()) as Record<string, unknown>;
     apiAvailable = true;
+    const keys = Object.keys(data);
+    if (keys.length === 0) {
+      // Servidor vazio: envia os dados locais existentes para o banco.
+      await uploadLocalDataToServer();
+      return;
+    }
     for (const [k, v] of Object.entries(data)) {
       try {
         window.localStorage.setItem(k, JSON.stringify(v));
@@ -107,7 +143,6 @@ export async function hydrateFromApi(): Promise<void> {
       }
     }
   } catch {
-    // Sem API (ex.: vite dev sem o servidor): mantém o localStorage local.
     apiAvailable = false;
   }
 }

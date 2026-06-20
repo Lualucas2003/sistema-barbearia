@@ -243,6 +243,18 @@ CREATE TABLE datas_especiais (
 );
 
 -- =====================================================================
+--  Estado da aplicação (persistência usada pela API)
+--  Guarda os documentos de estado por chave (plataforma e por unidade),
+--  espelhando o que o app mantém. As tabelas relacionais acima podem ser
+--  preenchidas para relatórios/normalização futura.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS app_kv (
+  chave         text PRIMARY KEY,
+  valor         jsonb NOT NULL,
+  atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+
+-- =====================================================================
 --  Seed do catálogo de módulos
 -- =====================================================================
 INSERT INTO modulos (chave, rotulo, grupo) VALUES

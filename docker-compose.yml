@@ -1,8 +1,13 @@
 services:
   web:
     build: .
-    image: sistema-barbearia
-    container_name: sistema-barbearia
+    image: sistema-agendamento
+    container_name: sistema-agendamento
     ports:
-      - "8080:80"
+      - "8787:8787"
+    environment:
+      # Defina a conexão do seu PostgreSQL (NÃO commitar segredos).
+      DATABASE_URL: ${DATABASE_URL}
+      PGSSLMODE: ${PGSSLMODE:-disable}
+      PORT: "8787"
     restart: unless-stopped

@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Scissors, ArrowLeft } from 'lucide-react';
+import { Scissors, ArrowLeft, LogOut } from 'lucide-react';
 import { orderModules } from '../data/modules';
 import type { ModuleKey, Unit } from '../types';
 
@@ -10,10 +10,13 @@ type SidebarProps = {
   activeTab: ModuleKey;
   setActiveTab: (tab: ModuleKey) => void;
   onExit: () => void;
+  /** Texto do botão de saída (ex.: "Administração Geral" ou "Sair"). */
+  exitLabel?: string;
 };
 
-export function Sidebar({ unit, modules, activeTab, setActiveTab, onExit }: SidebarProps) {
+export function Sidebar({ unit, modules, activeTab, setActiveTab, onExit, exitLabel = 'Administração Geral' }: SidebarProps) {
   const tabs = orderModules(modules);
+  const ExitIcon = exitLabel === 'Sair' ? LogOut : ArrowLeft;
 
   return (
     <nav className="w-full h-[72px] pb-[env(safe-area-inset-bottom)] md:w-64 md:h-screen md:pb-0 bg-white border-t md:border-t-0 md:border-r border-slate-200 flex flex-row md:flex-col md:pt-8 md:pb-4 shrink-0 md:overflow-y-auto z-50">
@@ -22,8 +25,8 @@ export function Sidebar({ unit, modules, activeTab, setActiveTab, onExit }: Side
           onClick={onExit}
           className="flex items-center gap-2 text-xs font-medium text-slate-400 hover:text-slate-700 transition-colors mb-6"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Administração Geral
+          <ExitIcon className="w-4 h-4" />
+          {exitLabel}
         </button>
         <div className="flex items-center gap-3">
           {unit.logoUrl ? (
@@ -43,14 +46,14 @@ export function Sidebar({ unit, modules, activeTab, setActiveTab, onExit }: Side
       </div>
 
       <div className="flex-1 px-2 md:px-4 flex flex-row md:flex-col items-center justify-around md:justify-start gap-1 md:gap-2 h-full md:h-auto">
-        {/* Botão de voltar no mobile */}
+        {/* Botão de sair no mobile */}
         <button
           onClick={onExit}
           className="md:hidden flex flex-col items-center justify-center gap-1 w-full h-full px-2 py-1 text-slate-400"
-          title="Administração Geral"
+          title={exitLabel}
         >
-          <ArrowLeft className="w-6 h-6" />
-          <span className="text-[10px] leading-tight">Geral</span>
+          <ExitIcon className="w-6 h-6" />
+          <span className="text-[10px] leading-tight">{exitLabel === 'Sair' ? 'Sair' : 'Geral'}</span>
         </button>
 
         {tabs.map((tab) => {

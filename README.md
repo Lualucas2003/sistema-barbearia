@@ -17,24 +17,40 @@ npm run build    # gera /dist
 npm run preview  # serve a build
 ```
 
-## Rodar com Docker
+## Backend + banco (dados compartilhados)
 
-Build da imagem (Vite) servida por Nginx:
+Os dados são persistidos no **PostgreSQL** através de uma API (Express) que também
+serve a build. Assim os links/dados funcionam em qualquer dispositivo.
 
+Configure a conexão no `.env` (`DATABASE_URL`) e rode a migração uma vez:
 ```bash
-docker build -t sistema-barbearia .
-docker run -d -p 8080:80 --name sistema-barbearia sistema-barbearia
-# Acesse http://localhost:8080
+npm run migrate
 ```
 
-Ou com Docker Compose:
+Dev (dois processos): a API e o front separados.
 ```bash
-docker compose up -d --build   # http://localhost:8080
-docker compose down
+npm run server   # API em http://localhost:8787
+npm run dev      # front em http://localhost:3000 (faz proxy de /api -> 8787)
+```
+Sem a API rodando, o app cai no localStorage local (por navegador).
+
+## Rodar com Docker (produção)
+
+Imagem única: builda o app e roda o servidor Node (API + estáticos) na porta 8787.
+
+```bash
+docker build -t sistema-agendamento .
+docker run -d -p 8787:8787 -e DATABASE_URL="postgres://usuario:senha@host:5432/db?sslmode=disable" sistema-agendamento
+# Acesse http://localhost:8787
 ```
 
-A imagem é multi-stage: a 1ª etapa builda o app com Node e a 2ª serve os
-arquivos estáticos com Nginx (com fallback de rota em [nginx.conf](nginx.conf)).
+Ou com Docker Compose (lê DATABASE_URL do ambiente/.env):
+```bash
+docker compose up -d --build
+```
+
+No EasyPanel: faça o deploy por Dockerfile, exponha a porta **8787** e defina a
+variável de ambiente **DATABASE_URL** (e `PGSSLMODE` se necessário).
 
 ## Banco de dados
 

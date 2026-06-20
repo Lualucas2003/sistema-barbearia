@@ -95,10 +95,10 @@ function UnitAuthGate({ unit }: { unit: Unit }) {
     try { sessionStorage.setItem(sessionKey(unit.id), id); } catch { /* ignore */ }
     setSessionId(id);
   };
+  // Sair pelo link do estabelecimento volta ao LOGIN da unidade (não ao painel pai).
   const logout = () => {
     try { sessionStorage.removeItem(sessionKey(unit.id)); } catch { /* ignore */ }
     setSessionId(null);
-    window.location.hash = '';
   };
 
   if (!sessionId) {
@@ -124,7 +124,7 @@ function UnitAuthGate({ unit }: { unit: Unit }) {
 
   return (
     <UnitAuthProvider value={auth}>
-      <UnitShell unit={unit} onExit={logout} />
+      <UnitShell unit={unit} onExit={logout} exitLabel="Sair" />
     </UnitAuthProvider>
   );
 }
@@ -196,7 +196,7 @@ function UnitLogin({ unit, barbers, onSuccess }: { unit: Unit; barbers: Barber[]
 }
 
 /** Casca de uma unidade: barra lateral com módulos liberados + página ativa. */
-function UnitShell({ unit, onExit }: { unit: Unit; onExit: () => void }) {
+function UnitShell({ unit, onExit, exitLabel }: { unit: Unit; onExit: () => void; exitLabel?: string }) {
   const auth = useUnitAuth();
   // Módulos visíveis = módulos da unidade ∩ permitidos pelo perfil.
   const visibleModules =
@@ -212,7 +212,7 @@ function UnitShell({ unit, onExit }: { unit: Unit; onExit: () => void }) {
       {unit.bgImageUrl && (
         <SurfaceBackground imageUrl={unit.bgImageUrl} dark={unit.themeDark} bgColor={unit.bgColor} opacity={unit.bgImageOpacity} blur={unit.bgImageBlur} />
       )}
-      <Sidebar unit={unit} modules={visibleModules} activeTab={safeTab} setActiveTab={setActiveTab} onExit={onExit} />
+      <Sidebar unit={unit} modules={visibleModules} activeTab={safeTab} setActiveTab={setActiveTab} onExit={onExit} exitLabel={exitLabel} />
 
       <main className="flex-1 overflow-y-auto relative z-10 md:pb-0">
         <AnimatePresence mode="wait">

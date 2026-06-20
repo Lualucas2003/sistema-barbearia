@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 
 /**
  * Camada de persistência — ÚNICO ponto de troca para o futuro banco de dados.
@@ -46,6 +46,8 @@ export function saveState<T>(key: string, value: T): void {
   } catch (err) {
     console.warn(`[store] Falha ao salvar "${key}":`, err);
   }
+  // Espelha no servidor (se houver). Falha silenciosa em modo offline/dev sem API.
+  void pushToApi(key, value);
 }
 
 export function removeState(key: string): void {
@@ -54,6 +56,59 @@ export function removeState(key: string): void {
     window.localStorage.removeItem(key);
   } catch (err) {
     console.warn(`[store] Falha ao remover "${key}":`, err);
+  }
+  void deleteFromApi(key);
+}
+
+/* ----------------------------------------------------------------------------
+ * Sincronização com o backend (API /api/state). O localStorage funciona como
+ * cache local; o servidor (PostgreSQL) é a fonte compartilhada entre dispositivos.
+ * -------------------------------------------------------------------------- */
+let apiAvailable = false;
+
+async function pushToApi<T>(key: string, value: T): Promise<void> {
+  if (!apiAvailable) return;
+  try {
+    await fetch(`/api/state/${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(value),
+    });
+  } catch {
+    /* ignora falha de rede */
+  }
+}
+
+async function deleteFromApi(key: string): Promise<void> {
+  if (!apiAvailable) return;
+  try {
+    await fetch(`/api/state/${encodeURIComponent(key)}`, { method: 'DELETE' });
+  } catch {
+    /* ignora */
+  }
+}
+
+/**
+ * Carrega o estado do servidor para o localStorage ANTES de renderizar o app.
+ * Se a API não existir (dev sem servidor), segue usando só o localStorage.
+ */
+export async function hydrateFromApi(): Promise<void> {
+  if (!isBrowser) return;
+  try {
+    const res = await fetch('/api/state', { headers: { Accept: 'application/json' } });
+    if (!res.ok) return;
+    const data = (await res.json()) as Record<string, unknown>;
+    apiAvailable = true;
+    for (const [k, v] of Object.entries(data)) {
+      try {
+        window.localStorage.setItem(k, JSON.stringify(v));
+      } catch {
+        /* quota */
+      }
+    }
+  } catch {
+    // Sem API (ex.: vite dev sem o servidor): mantém o localStorage local.
+    apiAvailable = false;
   }
 }
 
@@ -71,13 +126,8 @@ export function usePersistedState<T>(
     return loadState<T>(key, fallback);
   });
 
-  // Evita gravar no primeiro render (valor recém-lido do store).
-  const firstRun = useRef(true);
+  // Persiste a cada mudança (e também o valor inicial, para semear o servidor).
   useEffect(() => {
-    if (firstRun.current) {
-      firstRun.current = false;
-      return;
-    }
     saveState(key, state);
   }, [key, state]);
 

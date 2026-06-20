@@ -21,6 +21,10 @@ export default defineConfig(({mode}) => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Em dev, encaminha /api para o servidor backend (node server.mjs).
+      proxy: {
+        '/api': 'http://localhost:8787',
+      },
     },
   };
 });

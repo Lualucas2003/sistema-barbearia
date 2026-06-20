@@ -10,7 +10,9 @@
       "PowerShell(gh auth status 2>&1)",
       "PowerShell(git config --global user.name)",
       "PowerShell(git config --global user.email)",
-      "PowerShell(if \\($env:GITHUB_TOKEN\\) {\"GITHUB_TOKEN definido\"} else {\"sem GITHUB_TOKEN\"})"
+      "PowerShell(if \\($env:GITHUB_TOKEN\\) {\"GITHUB_TOKEN definido\"} else {\"sem GITHUB_TOKEN\"})",
+      "PowerShell(docker --version 2>&1)",
+      "PowerShell(docker info --format '{{.ServerVersion}}' 2>&1)"
     ]
   }
 }

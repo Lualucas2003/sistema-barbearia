@@ -1,0 +1,8 @@
+services:
+  web:
+    build: .
+    image: sistema-barbearia
+    container_name: sistema-barbearia
+    ports:
+      - "8080:80"
+    restart: unless-stopped

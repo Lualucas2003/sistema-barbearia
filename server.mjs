@@ -9,15 +9,18 @@ import { dirname, join } from 'node:path';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 8787;
 
-if (!process.env.DATABASE_URL) {
-  console.error('Defina DATABASE_URL no ambiente (.env).');
+const ssl = process.env.PGSSLMODE === 'require' ? { rejectUnauthorized: false } : false;
+
+let pool;
+if (process.env.DATABASE_URL) {
+  pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl });
+} else if (process.env.PGHOST) {
+  // Usa as variáveis padrão PGHOST/PGUSER/PGPASSWORD/PGPORT/PGDATABASE.
+  pool = new pg.Pool({ ssl });
+} else {
+  console.error('Defina DATABASE_URL (ou PGHOST/PGUSER/PGPASSWORD/PGPORT/PGDATABASE) no ambiente.');
   process.exit(1);
 }
-
-const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.PGSSLMODE === 'require' ? { rejectUnauthorized: false } : false,
-});
 
 // Garante a tabela de estado (caso a migração não tenha sido rodada).
 await pool.query(

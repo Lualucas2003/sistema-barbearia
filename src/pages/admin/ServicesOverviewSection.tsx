@@ -23,8 +23,8 @@ export function ServicesOverviewSection() {
         <Kpi label="Só em 1 unidade" value={catalog.filter((c) => c.unitsCount === 1).length} />
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        <div className="hidden md:grid grid-cols-[2fr_1fr_1.4fr_1fr_1.6fr] gap-4 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+      <div className="@container bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div className="hidden @4xl:grid grid-cols-[2fr_1fr_1.4fr_1fr_1.6fr] gap-4 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
           <span>Serviço</span>
           <span>Unidades</span>
           <span>Preço (médio)</span>
@@ -42,7 +42,7 @@ export function ServicesOverviewSection() {
             {catalog.map((c) => {
               const varies = c.minPrice !== c.maxPrice;
               return (
-                <div key={c.name} className="grid md:grid-cols-[2fr_1fr_1.4fr_1fr_1.6fr] gap-2 md:gap-4 px-5 py-4 md:items-center hover:bg-slate-50 transition-colors">
+                <div key={c.name} className="grid @4xl:grid-cols-[2fr_1fr_1.4fr_1fr_1.6fr] gap-2 @4xl:gap-4 px-5 py-4 @4xl:items-center hover:bg-slate-50 transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-9 h-9 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center shrink-0">
                       <Tag className="w-4 h-4" />

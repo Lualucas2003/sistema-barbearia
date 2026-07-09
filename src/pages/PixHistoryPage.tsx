@@ -14,7 +14,7 @@ export function PixHistoryPage() {
   const { pix, addPixPayment, removePixPayment } = useBarberState();
   const { isOwner } = useUnitAuth();
   const unit = useCurrentUnit();
-  const { automationsTotal } = usePlatform();
+  const { automationsTotal, moduleAddonsTotal, conditionsTotal = () => 0 } = usePlatform();
 
   const [copied, setCopied] = useState(false);
   const [receipt, setReceipt] = useState<string | null>(null);
@@ -33,7 +33,7 @@ export function PixHistoryPage() {
   }
 
   const billing = unit?.billing ?? defaultBilling();
-  const autoTotal = unit ? automationsTotal(unit) : 0;
+  const autoTotal = unit ? automationsTotal(unit) + moduleAddonsTotal(unit) + conditionsTotal(unit) : 0;
   const monthly = effectiveMonthly(billing, autoTotal);
 
   const pixKey = 'pagamentos@sistemabarbearia.com';

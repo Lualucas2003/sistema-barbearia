@@ -171,6 +171,27 @@ export type Automation = {
   price: number;
 };
 
+/** Métrica de uma unidade que uma condição de cobrança avalia. */
+export type ConditionMetric = 'barbers' | 'services';
+
+/**
+ * Condição de cobrança (regra) gerenciada pelo Admin Geral.
+ * Cobra `pricePerExtra` por cada item da `metric` que exceder `freeUpTo`.
+ * Ex.: métrica "barbers", freeUpTo 2, pricePerExtra 5 = R$5 por barbeiro acima de 2.
+ */
+export type Condition = {
+  id: string;
+  name: string;
+  /** O que é contado na unidade (nº de barbeiros, nº de serviços, etc.). */
+  metric: ConditionMetric;
+  /** Quantidade inclusa sem custo. */
+  freeUpTo: number;
+  /** Valor mensal cobrado por cada unidade excedente. */
+  pricePerExtra: number;
+  /** Só aplica se a unidade tiver ALGUM destes módulos ativos (vazio = sempre). */
+  requiresModules?: ModuleKey[];
+};
+
 /** Plano de cobrança da unidade. */
 export type Billing = {
   /** Mensalidade recorrente (padrão R$ 350). */
@@ -229,6 +250,8 @@ export type Unit = {
   automationIds?: string[];
   /** Plano de cobrança. */
   billing: Billing;
+  /** Unidade de demonstração: a tela de login já vem preenchida. */
+  demo?: boolean;
   createdAt: string; // ISO
 };
 

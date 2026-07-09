@@ -1,11 +1,23 @@
 import React, { useState } from 'react';
 import { useBarberState } from '../context/BarberContext';
 import { useUnitAuth } from '../context/UnitAuthContext';
-import { Trash2, Lock } from 'lucide-react';
+import { useCurrentUnit } from '../context/UnitContext';
+import { usePlatform } from '../context/PlatformContext';
+import { brl } from '../data/billing';
+import { Trash2, Lock, Info } from 'lucide-react';
 
 export function TeamPage() {
   const { barbers, appointments, roles, addBarber, updateBarber, removeBarber } = useBarberState();
   const { manageTeam } = useUnitAuth();
+  const unit = useCurrentUnit();
+  const { conditions = [] } = usePlatform();
+
+  // Condições de cobrança que dependem do nº de barbeiros e valem para esta unidade.
+  const barberConditions = conditions.filter(
+    (c) =>
+      c.metric === 'barbers' &&
+      (!c.requiresModules?.length || c.requiresModules.some((m) => unit?.modules.includes(m))),
+  );
 
   const [newBarberName, setNewBarberName] = useState('');
   const [newBarberPhotoUrl, setNewBarberPhotoUrl] = useState('');
@@ -43,6 +55,30 @@ export function TeamPage() {
       {!manageTeam && (
         <div className="bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 mb-6 text-sm text-slate-500 flex items-center gap-2">
           <Lock className="w-4 h-4" /> Somente leitura — apenas o dono pode gerenciar a equipe.
+        </div>
+      )}
+
+      {barberConditions.length > 0 && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 mb-6 text-sm text-blue-900 flex items-start gap-2.5">
+          <Info className="w-4 h-4 mt-0.5 shrink-0 text-blue-500" />
+          <div className="space-y-1.5">
+            <p className="font-semibold">Como funciona a cobrança por barbeiro</p>
+            {barberConditions.map((c) => {
+              const extra = Math.max(0, barbers.length - c.freeUpTo);
+              return (
+                <p key={c.id}>
+                  Até <strong>{c.freeUpTo}</strong> {c.freeUpTo === 1 ? 'barbeiro' : 'barbeiros'} sem custo. A partir daí,
+                  cada novo barbeiro cadastrado soma <strong>{brl(c.pricePerExtra)}/mês</strong> à mensalidade da unidade.
+                  {' '}Você tem <strong>{barbers.length}</strong> {barbers.length === 1 ? 'barbeiro' : 'barbeiros'} —{' '}
+                  {extra > 0 ? (
+                    <>cobrança extra atual de <strong>{brl(extra * c.pricePerExtra)}/mês</strong> ({extra} excedente{extra > 1 ? 's' : ''}).</>
+                  ) : (
+                    <>nenhuma cobrança extra por enquanto.</>
+                  )}
+                </p>
+              );
+            })}
+          </div>
         </div>
       )}
 

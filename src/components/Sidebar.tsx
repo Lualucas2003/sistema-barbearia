@@ -19,7 +19,7 @@ export function Sidebar({ unit, modules, activeTab, setActiveTab, onExit, exitLa
   const ExitIcon = exitLabel === 'Sair' ? LogOut : ArrowLeft;
 
   return (
-    <nav className="w-full h-[72px] pb-[env(safe-area-inset-bottom)] md:w-64 md:h-screen md:pb-0 bg-white border-t md:border-t-0 md:border-r border-slate-200 flex flex-row md:flex-col md:pt-8 md:pb-4 shrink-0 md:overflow-y-auto z-50">
+    <nav className="w-full h-[calc(72px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] md:w-64 md:h-[100dvh] md:pb-0 bg-white border-t md:border-t-0 md:border-r border-slate-200 flex flex-row md:flex-col md:pt-8 md:pb-4 shrink-0 md:overflow-y-auto z-50">
       <div className="hidden md:block px-4 mb-6">
         <button
           onClick={onExit}
@@ -45,11 +45,11 @@ export function Sidebar({ unit, modules, activeTab, setActiveTab, onExit, exitLa
         </div>
       </div>
 
-      <div className="flex-1 px-2 md:px-4 flex flex-row md:flex-col items-center justify-around md:justify-start gap-1 md:gap-2 h-full md:h-auto">
+      <div className="flex-1 px-1 md:px-4 flex flex-row md:flex-col items-stretch md:items-center justify-start md:justify-start gap-0.5 md:gap-2 h-full md:h-auto overflow-x-auto md:overflow-x-visible overflow-y-hidden md:overflow-y-visible [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {/* Botão de sair no mobile */}
         <button
           onClick={onExit}
-          className="md:hidden flex flex-col items-center justify-center gap-1 w-full h-full px-2 py-1 text-slate-400"
+          className="md:hidden flex flex-col items-center justify-center gap-1 shrink-0 min-w-[56px] flex-1 h-full px-1 py-1 text-slate-400"
           title={exitLabel}
         >
           <ExitIcon className="w-6 h-6" />
@@ -64,7 +64,7 @@ export function Sidebar({ unit, modules, activeTab, setActiveTab, onExit, exitLa
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-3 w-full h-full md:h-auto px-2 py-1 md:px-4 md:py-3 text-center md:text-left font-medium rounded-lg transition-colors overflow-hidden group ${
+              className={`relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-3 shrink-0 min-w-[56px] flex-1 md:flex-none md:w-full md:min-w-0 h-full md:h-auto px-1 py-1 md:px-4 md:py-3 text-center md:text-left font-medium rounded-lg transition-colors overflow-hidden group ${
                 isActive ? 'text-brand-blue md:text-white' : 'text-slate-500 hover:text-slate-900 md:hover:bg-slate-100'
               }`}
             >

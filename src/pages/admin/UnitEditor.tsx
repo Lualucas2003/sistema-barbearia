@@ -30,7 +30,7 @@ import {
 import type { ModuleKey, Unit, Billing, Discount } from '../../types';
 
 export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void }) {
-  const { addUnit, updateUnit, automations } = usePlatform();
+  const { addUnit, updateUnit, automations, modulePrices, conditions, unitMetric } = usePlatform();
   const isEditing = !!unit;
   const billing0 = unit?.billing ?? defaultBilling();
 
@@ -135,6 +135,37 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
     [automationIds, automations],
   );
 
+  // Módulos pagos liberados (preço somado à mensalidade)
+  const paidModules = useMemo(
+    () => MODULES.filter((m) => modules.includes(m.key) && (modulePrices[m.key] ?? 0) > 0),
+    [modules, modulePrices],
+  );
+  const moduleAddonsTotal = useMemo(
+    () => paidModules.reduce((sum, m) => sum + (modulePrices[m.key] ?? 0), 0),
+    [paidModules, modulePrices],
+  );
+
+  // Condições de cobrança aplicáveis (avaliadas contra os módulos atualmente marcados)
+  const appliedConditions = useMemo(() => {
+    if (!unit) return [] as { id: string; label: string; amount: number }[];
+    return conditions
+      .map((c) => {
+        if (c.requiresModules?.length && !c.requiresModules.some((m) => modules.includes(m))) return null;
+        const qty = unitMetric(unit, c.metric);
+        const extra = Math.max(0, qty - c.freeUpTo);
+        if (extra <= 0) return null;
+        return { id: c.id, label: `${c.name} (${extra}×)`, amount: extra * c.pricePerExtra };
+      })
+      .filter((x): x is { id: string; label: string; amount: number } => x !== null);
+  }, [conditions, unit, modules, unitMetric]);
+  const conditionsTotal = useMemo(
+    () => appliedConditions.reduce((sum, c) => sum + c.amount, 0),
+    [appliedConditions],
+  );
+
+  // Adicionais somados à mensalidade base = automações + módulos pagos + condições.
+  const extrasTotal = automationsTotal + moduleAddonsTotal + conditionsTotal;
+
   // Pré-visualização da cobrança a partir do estado atual
   const previewBilling: Billing = useMemo(() => {
     const value = parseFloat(discountValue);
@@ -216,7 +247,7 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
       ? `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`
       : null;
   const selectedAutomations = automations.filter((a) => automationIds.includes(a.id));
-  const off = discountAmount(previewBilling.monthlyFee + automationsTotal, previewBilling.discount);
+  const off = discountAmount(previewBilling.monthlyFee + extrasTotal, previewBilling.discount);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-4xl">
@@ -544,12 +575,22 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
           <div className="space-y-1.5 text-sm">
             <Row label="Implementação (única vez)" value={brl(previewBilling.setupFee)} />
             <Row label="Mensalidade base" value={brl(previewBilling.monthlyFee)} />
+            {paidModules.map((m) => (
+              <React.Fragment key={m.key}>
+                <Row label={`+ Módulo: ${m.label}`} value={brl(modulePrices[m.key] ?? 0)} />
+              </React.Fragment>
+            ))}
             {selectedAutomations.map((a) => (
               <React.Fragment key={a.id}>
                 <Row label={`+ Automação: ${a.name}`} value={brl(a.price)} />
               </React.Fragment>
             ))}
-            {automationsTotal > 0 && <Row label="Mensalidade (base + automações)" value={brl(previewBilling.monthlyFee + automationsTotal)} bold />}
+            {appliedConditions.map((c) => (
+              <React.Fragment key={c.id}>
+                <Row label={`+ Condição: ${c.label}`} value={brl(c.amount)} />
+              </React.Fragment>
+            ))}
+            {extrasTotal > 0 && <Row label="Mensalidade (base + adicionais)" value={brl(previewBilling.monthlyFee + extrasTotal)} bold />}
             {off > 0 && (
               <Row
                 label={`Desconto (${discountScopeLabel(previewBilling.discount)})`}
@@ -557,9 +598,9 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
                 accent="text-emerald-600"
               />
             )}
-            {off > 0 && <Row label="Mensalidade com desconto" value={brl(effectiveMonthly(previewBilling, automationsTotal))} bold />}
+            {off > 0 && <Row label="Mensalidade com desconto" value={brl(effectiveMonthly(previewBilling, extrasTotal))} bold />}
             <div className="border-t border-slate-200 my-2" />
-            <Row label="Total no 1º mês (impl. + mensalidade)" value={brl(firstMonthTotal(previewBilling, automationsTotal))} bold big />
+            <Row label="Total no 1º mês (impl. + mensalidade)" value={brl(firstMonthTotal(previewBilling, extrasTotal))} bold big />
             {previewBilling.discount?.scope === 'period' && off > 0 && (
               <p className="text-[11px] text-slate-400 pt-1">
                 Após {previewBilling.discount.months} {previewBilling.discount.months === 1 ? 'mês' : 'meses'}, a mensalidade volta para {brl(previewBilling.monthlyFee)}.
@@ -634,6 +675,11 @@ export function UnitEditor({ unit, onClose }: { unit?: Unit; onClose: () => void
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">{mod.description}</p>
+                  {(modulePrices[mod.key] ?? 0) > 0 && (
+                    <span className="inline-block mt-2 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                      {brl(modulePrices[mod.key] ?? 0)}/mês
+                    </span>
+                  )}
                 </div>
               </button>
             );

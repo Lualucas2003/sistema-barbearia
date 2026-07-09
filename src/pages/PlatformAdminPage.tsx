@@ -12,6 +12,8 @@ import {
   PanelLeftClose,
   PanelLeft,
   LayoutGrid,
+  Menu,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
@@ -45,6 +47,7 @@ const MENU: MenuItem[] = [
 export function PlatformAdminPage() {
   const { currentUser, hasPermission, logoutPlatform } = usePlatform();
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   // Apenas as seções permitidas para o usuário logado.
   const menu = useMemo(() => MENU.filter((m) => hasPermission(m.key)), [hasPermission]);
@@ -57,9 +60,18 @@ export function PlatformAdminPage() {
   const initial = (currentUser?.name ?? 'A').trim().charAt(0).toUpperCase();
 
   return (
-    <div className="flex w-full h-screen bg-slate-100 overflow-hidden text-slate-900">
-      {/* Sidebar escura estilo WordPress */}
-      <aside className={`bg-slate-900 text-slate-300 flex flex-col shrink-0 transition-all duration-200 ${collapsed ? 'w-16' : 'w-60'}`}>
+    <div className="flex w-full h-[100dvh] bg-slate-100 overflow-hidden text-slate-900">
+      {/* Backdrop do drawer no mobile */}
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          className="md:hidden fixed inset-0 bg-black/40 z-40"
+          aria-hidden
+        />
+      )}
+
+      {/* Sidebar escura estilo WordPress (drawer no mobile) */}
+      <aside className={`bg-slate-900 text-slate-300 flex flex-col shrink-0 transition-all duration-200 z-50 fixed md:static inset-y-0 left-0 w-60 ${collapsed ? 'md:w-16' : 'md:w-60'} ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
         <div className={`flex items-center gap-3 h-16 border-b border-white/10 ${collapsed ? 'justify-center px-0' : 'px-5'}`}>
           <div className="w-8 h-8 bg-blue-600 rounded-md flex items-center justify-center text-white shrink-0">
             <LayoutGrid className="w-5 h-5" />
@@ -70,6 +82,13 @@ export function PlatformAdminPage() {
               <div className="text-[10px] text-slate-400 truncate">Administração Geral</div>
             </div>
           )}
+          <button
+            onClick={() => setMobileOpen(false)}
+            className="md:hidden ml-auto p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            title="Fechar menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         <nav className="flex-1 py-3">
@@ -79,7 +98,7 @@ export function PlatformAdminPage() {
             return (
               <button
                 key={item.key}
-                onClick={() => setSection(item.key)}
+                onClick={() => { setSection(item.key); setMobileOpen(false); }}
                 title={collapsed ? item.label : undefined}
                 className={`w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium transition-colors border-l-[3px] ${
                   active ? 'bg-white/5 text-white border-blue-500' : 'text-slate-400 border-transparent hover:text-white hover:bg-white/5'
@@ -94,7 +113,7 @@ export function PlatformAdminPage() {
 
         <button
           onClick={() => setCollapsed((c) => !c)}
-          className="h-12 border-t border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+          className="h-12 border-t border-white/10 hidden md:flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
           title={collapsed ? 'Expandir menu' : 'Recolher menu'}
         >
           {collapsed ? <PanelLeft className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
@@ -104,11 +123,18 @@ export function PlatformAdminPage() {
       {/* Área principal */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-5 md:px-8 shrink-0">
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-slate-400">Administração Geral</span>
-            <span className="text-slate-300">/</span>
-            <span className="font-semibold text-slate-900">{current?.label}</span>
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-8 shrink-0 gap-2">
+          <div className="flex items-center gap-2 text-sm min-w-0">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="md:hidden p-2 -ml-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors shrink-0"
+              title="Abrir menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="text-slate-400 hidden sm:inline">Administração Geral</span>
+            <span className="text-slate-300 hidden sm:inline">/</span>
+            <span className="font-semibold text-slate-900 truncate">{current?.label}</span>
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right hidden sm:block">

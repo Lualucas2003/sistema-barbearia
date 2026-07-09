@@ -29,7 +29,7 @@ export function ClientPortalPage({ unit }: { unit: Unit }) {
 
   return (
     <UnitContextProvider value={unit}>
-    <div style={buildSurfaceStyle({ themeId: unit.clientThemeId ?? unit.themeId, dark: cDark, bgColor: cBgColor })} className="relative min-h-screen bg-slate-50 flex flex-col">
+    <div style={buildSurfaceStyle({ themeId: unit.clientThemeId ?? unit.themeId, dark: cDark, bgColor: cBgColor })} className="relative min-h-[100dvh] pb-[env(safe-area-inset-bottom)] bg-slate-50 flex flex-col">
       {cImg && <SurfaceBackground imageUrl={cImg} dark={cDark} bgColor={cBgColor} opacity={cImgOpacity} blur={cImgBlur} />}
       {/* Cabeçalho da barbearia */}
       <header className="relative z-10 bg-white border-b border-slate-200">

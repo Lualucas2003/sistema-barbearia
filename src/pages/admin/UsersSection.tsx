@@ -27,8 +27,8 @@ export function UsersSection() {
         </button>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        <div className="hidden md:grid grid-cols-[2fr_2fr_2fr_auto] gap-4 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+      <div className="@container bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div className="hidden @3xl:grid grid-cols-[2fr_2fr_2fr_auto] gap-4 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
           <span>Usuário</span>
           <span>E-mail</span>
           <span>Acesso</span>
@@ -38,7 +38,7 @@ export function UsersSection() {
           {users.map((u) => {
             const isSelf = u.id === currentUser?.id;
             return (
-              <div key={u.id} className="grid md:grid-cols-[2fr_2fr_2fr_auto] gap-2 md:gap-4 px-5 py-4 md:items-center hover:bg-slate-50 transition-colors">
+              <div key={u.id} className="grid @3xl:grid-cols-[2fr_2fr_2fr_auto] gap-2 @3xl:gap-4 px-5 py-4 @3xl:items-center hover:bg-slate-50 transition-colors">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-9 h-9 bg-slate-100 text-slate-600 rounded-lg flex items-center justify-center shrink-0">
                     <User className="w-4 h-4" />
@@ -59,7 +59,7 @@ export function UsersSection() {
                     <span className="text-xs text-slate-500">{u.permissions.length} permissõe(s)</span>
                   )}
                 </div>
-                <div className="flex items-center gap-1 md:justify-end">
+                <div className="flex items-center gap-1 @3xl:justify-end">
                   <button onClick={() => setMode({ kind: 'edit', user: u })} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar"><Pencil className="w-4 h-4" /></button>
                   <button
                     onClick={() => {

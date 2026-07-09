@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo, ReactNode } from 'react';
-import type { ModuleKey, Unit, GeoLocation, Billing, Automation, PlatformUser, PlatformPermission, PlatformRole } from '../types';
+import type { ModuleKey, Unit, UnitData, GeoLocation, Billing, Automation, Condition, ConditionMetric, PlatformUser, PlatformPermission, PlatformRole } from '../types';
 import { MODULE_KEYS } from '../data/modules';
 import { defaultBilling } from '../data/billing';
 import { DEFAULT_THEME_ID } from '../data/themes';
@@ -7,6 +7,7 @@ import { ALL_PERMISSIONS } from '../data/permissions';
 import {
   storageKey,
   usePersistedState,
+  loadState,
   removeState,
   saveState,
   makeId,
@@ -68,6 +69,22 @@ interface PlatformContextType {
   removeAutomation: (id: string) => void;
   /** Soma mensal das automações contratadas por uma unidade. */
   automationsTotal: (unit: Unit) => number;
+  /** Preço mensal de cada módulo pago (0/ausente = grátis). */
+  modulePrices: Partial<Record<ModuleKey, number>>;
+  /** Define (ou zera) o preço mensal de um módulo. */
+  setModulePrice: (key: ModuleKey, price: number) => void;
+  /** Soma mensal dos módulos pagos liberados para uma unidade. */
+  moduleAddonsTotal: (unit: Unit) => number;
+
+  // --- Condições de cobrança (regras por métrica) ---
+  conditions: Condition[];
+  addCondition: (data: Omit<Condition, 'id'>) => void;
+  updateCondition: (id: string, patch: Partial<Omit<Condition, 'id'>>) => void;
+  removeCondition: (id: string) => void;
+  /** Valor atual de uma métrica para a unidade (ex.: nº de barbeiros). */
+  unitMetric: (unit: Unit, metric: ConditionMetric) => number;
+  /** Soma mensal das condições aplicáveis a uma unidade. */
+  conditionsTotal: (unit: Unit) => number;
   /** A unidade contratou alguma automação de WhatsApp? */
   whatsappEnabled: (unit: Unit) => boolean;
   /** Cria uma unidade nova (subsistema). Por padrão já vem com todos os módulos. */
@@ -106,6 +123,24 @@ function seedAutomations(): Automation[] {
   ];
 }
 
+/** Preços de módulo padrão na primeira execução (módulos de agenda são pagos). */
+function seedModulePrices(): Partial<Record<ModuleKey, number>> {
+  return { agendamento: 49.9, lista: 49.9 };
+}
+
+/** Condições de cobrança padrão na primeira execução. */
+function seedConditions(): Condition[] {
+  return [
+    {
+      id: 'cond-barbeiro-extra',
+      name: 'Barbeiro adicional',
+      metric: 'barbers',
+      freeUpTo: 2,
+      pricePerExtra: 5,
+    },
+  ];
+}
+
 /** Perfis padrão na primeira execução. */
 function seedRoles(): PlatformRole[] {
   return [
@@ -138,6 +173,14 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const [automations, setAutomations] = usePersistedState<Automation[]>(
     storageKey.automations,
     seedAutomations,
+  );
+  const [modulePrices, setModulePrices] = usePersistedState<Partial<Record<ModuleKey, number>>>(
+    storageKey.modulePrices,
+    seedModulePrices,
+  );
+  const [conditions, setConditions] = usePersistedState<Condition[]>(
+    storageKey.conditions,
+    seedConditions,
   );
   const [users, setUsers] = usePersistedState<PlatformUser[]>(storageKey.users, seedUsers);
   const [roles, setRoles] = usePersistedState<PlatformRole[]>(storageKey.roles, seedRoles);
@@ -298,6 +341,46 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const automationsTotal: PlatformContextType['automationsTotal'] = (unit) =>
     (unit.automationIds ?? []).reduce((sum, id) => sum + (automations.find((a) => a.id === id)?.price ?? 0), 0);
 
+  const setModulePrice: PlatformContextType['setModulePrice'] = (key, price) => {
+    setModulePrices((prev) => {
+      const next = { ...prev };
+      if (price > 0) next[key] = price;
+      else delete next[key];
+      return next;
+    });
+  };
+
+  const moduleAddonsTotal: PlatformContextType['moduleAddonsTotal'] = (unit) =>
+    unit.modules.reduce((sum, key) => sum + (modulePrices[key] ?? 0), 0);
+
+  const addCondition: PlatformContextType['addCondition'] = (data) => {
+    setConditions((prev) => [...prev, { ...data, id: makeId() }]);
+  };
+  const updateCondition: PlatformContextType['updateCondition'] = (id, patch) => {
+    setConditions((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  };
+  const removeCondition: PlatformContextType['removeCondition'] = (id) => {
+    setConditions((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const unitMetric: PlatformContextType['unitMetric'] = (unit, metric) => {
+    const data = loadState<UnitData | null>(storageKey.unitData(unit.id), null);
+    if (!data) return 0;
+    if (metric === 'barbers') return data.barbers?.length ?? 0;
+    if (metric === 'services') return data.services?.length ?? 0;
+    return 0;
+  };
+
+  /** Avalia uma condição contra uma unidade (com lista de módulos opcional p/ pré-visualização). */
+  const evalCondition = (unit: Unit, c: Condition, modules: ModuleKey[]): number => {
+    if (c.requiresModules?.length && !c.requiresModules.some((m) => modules.includes(m))) return 0;
+    const qty = unitMetric(unit, c.metric);
+    return Math.max(0, qty - c.freeUpTo) * c.pricePerExtra;
+  };
+
+  const conditionsTotal: PlatformContextType['conditionsTotal'] = (unit) =>
+    conditions.reduce((sum, c) => sum + evalCondition(unit, c, unit.modules), 0);
+
   const whatsappEnabled: PlatformContextType['whatsappEnabled'] = (unit) =>
     (unit.automationIds ?? []).some((id) => {
       const a = automations.find((x) => x.id === id);
@@ -333,6 +416,15 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         updateAutomation,
         removeAutomation,
         automationsTotal,
+        modulePrices,
+        setModulePrice,
+        moduleAddonsTotal,
+        conditions,
+        addCondition,
+        updateCondition,
+        removeCondition,
+        unitMetric,
+        conditionsTotal,
         whatsappEnabled,
         addUnit,
         updateUnit,

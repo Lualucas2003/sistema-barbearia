@@ -75,7 +75,7 @@ export function ServicesPage() {
 
       {editServices && (
       <div className="bg-white border border-slate-200 rounded-2xl p-6 mb-6 shadow-sm">
-        <form onSubmit={handleAddService} className="flex gap-4">
+        <form onSubmit={handleAddService} className="flex flex-col sm:flex-row gap-3 sm:gap-4">
           <div className="flex-1">
             <input
               type="text"
@@ -86,7 +86,7 @@ export function ServicesPage() {
               required
             />
           </div>
-          <div className="w-32">
+          <div className="w-full sm:w-32">
             <input
               type="number"
               placeholder="Preço (R$)"
@@ -98,7 +98,7 @@ export function ServicesPage() {
               step="0.01"
             />
           </div>
-          <div className="w-24">
+          <div className="w-full sm:w-24">
             <input
               type="number"
               placeholder="Min"
@@ -112,10 +112,10 @@ export function ServicesPage() {
           </div>
           <button
             type="submit"
-            className="mt-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 rounded-lg flex items-center justify-center transition-colors"
+            className="mt-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 sm:py-0 rounded-lg flex items-center justify-center gap-2 transition-colors"
             title="Adicionar Serviço"
           >
-            <Plus className="w-5 h-5" />
+            <Plus className="w-5 h-5" /> <span className="sm:hidden">Adicionar serviço</span>
           </button>
         </form>
       </div>

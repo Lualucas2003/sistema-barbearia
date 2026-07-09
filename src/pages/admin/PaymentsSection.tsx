@@ -9,7 +9,7 @@ const monthRef = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}/${d.
 
 /** Histórico de pagamentos de mensalidade feitos pelas unidades. */
 export function PaymentsSection() {
-  const { units, automationsTotal } = usePlatform();
+  const { units, automationsTotal, moduleAddonsTotal, conditionsTotal } = usePlatform();
   const payments = useMemo(() => getPaymentsHistory(units), [units]);
 
   const currentRef = monthRef(new Date());
@@ -19,7 +19,7 @@ export function PaymentsSection() {
   // Status de cada unidade no mês atual (pagou ou não) + valor esperado.
   const unitStatus = units.map((u) => {
     const paid = payments.some((p) => p.unitId === u.id && p.monthRef === currentRef);
-    const due = effectiveMonthly(u.billing ?? defaultBilling(), automationsTotal(u));
+    const due = effectiveMonthly(u.billing ?? defaultBilling(), automationsTotal(u) + moduleAddonsTotal(u) + conditionsTotal(u));
     return { unit: u, paid, due };
   });
   const pendentes = unitStatus.filter((s) => !s.paid).length;
@@ -64,11 +64,11 @@ export function PaymentsSection() {
       </section>
 
       {/* Histórico completo */}
-      <section className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <section className="@container bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-900">Histórico de pagamentos</h2>
         </div>
-        <div className="hidden md:grid grid-cols-[2fr_1fr_1fr_1.2fr_1fr] gap-4 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <div className="hidden @4xl:grid grid-cols-[2fr_1fr_1fr_1.2fr_1fr] gap-4 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
           <span>Unidade</span>
           <span>Referência</span>
           <span>Data</span>
@@ -83,7 +83,7 @@ export function PaymentsSection() {
         ) : (
           <div className="divide-y divide-slate-100">
             {payments.map((p) => (
-              <div key={`${p.unitId}-${p.id}`} className="grid md:grid-cols-[2fr_1fr_1fr_1.2fr_1fr] gap-2 md:gap-4 px-5 py-3 md:items-center hover:bg-slate-50 transition-colors">
+              <div key={`${p.unitId}-${p.id}`} className="grid @4xl:grid-cols-[2fr_1fr_1fr_1.2fr_1fr] gap-2 @4xl:gap-4 px-5 py-3 @4xl:items-center hover:bg-slate-50 transition-colors">
                 <div className="font-medium text-slate-900 truncate">{p.unitName}</div>
                 <div className="text-sm text-slate-600">{p.reference ?? '—'}</div>
                 <div className="text-sm text-slate-600">{format(new Date(p.date + 'T00:00:00'), 'dd/MM/yyyy')}</div>
@@ -96,7 +96,7 @@ export function PaymentsSection() {
                     <span className="text-slate-400">—</span>
                   )}
                 </div>
-                <div className="text-sm font-bold text-emerald-600 md:text-right">{brl(p.amount)}</div>
+                <div className="text-sm font-bold text-emerald-600 @4xl:text-right">{brl(p.amount)}</div>
               </div>
             ))}
           </div>

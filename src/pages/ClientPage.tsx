@@ -416,9 +416,9 @@ export function ClientPage() {
                   <table className="w-full text-left bg-white">
                     <thead className="bg-slate-50 text-xs text-slate-500 uppercase font-medium border-b border-slate-200">
                       <tr>
-                        <th className="px-4 py-2 font-medium">Serviço</th>
-                        <th className="px-4 py-2 font-medium text-center">Tempo Execução</th>
-                        <th className="px-4 py-2 font-medium text-right">Preço</th>
+                        <th className="px-2 sm:px-4 py-2 font-medium">Serviço</th>
+                        <th className="px-2 sm:px-4 py-2 font-medium text-center">Tempo</th>
+                        <th className="px-2 sm:px-4 py-2 font-medium text-right">Preço</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -438,22 +438,22 @@ export function ClientPage() {
                                 : 'hover:bg-slate-50/50'
                             }`}
                           >
-                            <td className="px-4 py-4">
-                              <div className="flex items-center gap-3">
+                            <td className="px-2 sm:px-4 py-3 sm:py-4">
+                              <div className="flex items-center gap-2 sm:gap-3">
                                 <div className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 ${isSelected ? 'bg-blue-600 border-blue-600' : 'bg-white border-slate-300'}`}>
                                   {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
                                 </div>
-                                <span className={`font-medium ${isSelected ? 'text-blue-700' : 'text-slate-900'}`}>
+                                <span className={`font-medium text-sm sm:text-base ${isSelected ? 'text-blue-700' : 'text-slate-900'}`}>
                                   {service.name}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-4 py-4 text-center">
-                              <span className={`text-sm ${isSelected ? 'text-blue-600' : 'text-slate-500'}`}>
+                            <td className="px-2 sm:px-4 py-3 sm:py-4 text-center">
+                              <span className={`text-xs sm:text-sm whitespace-nowrap ${isSelected ? 'text-blue-600' : 'text-slate-500'}`}>
                                 {service.durationMinutes} min
                               </span>
                             </td>
-                            <td className="px-4 py-4 text-right">
+                            <td className="px-2 sm:px-4 py-3 sm:py-4 text-right">
                               <span className={`font-bold ${isSelected ? 'text-blue-700' : 'text-slate-900'}`}>
                                 R$ {service.price.toFixed(2)}
                               </span>

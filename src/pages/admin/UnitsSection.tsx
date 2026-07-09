@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Pencil, Trash2, LogIn, Search, Building2, Instagram, MapPin, Link2, Copy, ExternalLink, X, Check, Store } from 'lucide-react';
+import { Plus, Pencil, Trash2, LogIn, Search, Building2, Instagram, MapPin, Link2, Copy, ExternalLink, X, Check, Store, PlayCircle } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 import { MODULES, orderModules } from '../../data/modules';
 import { brl, defaultBilling, effectiveMonthly, discountAmount, discountScopeLabel } from '../../data/billing';
@@ -11,7 +11,7 @@ import type { Unit } from '../../types';
 type Mode = { kind: 'list' } | { kind: 'create' } | { kind: 'edit'; unit: Unit };
 
 export function UnitsSection() {
-  const { units, removeUnit, enterUnit, automationsTotal } = usePlatform();
+  const { units, removeUnit, enterUnit, automationsTotal, moduleAddonsTotal, conditionsTotal } = usePlatform();
   const [mode, setMode] = useState<Mode>({ kind: 'list' });
   const [query, setQuery] = useState('');
   const [link, setLink] = useState<{ unit: Unit; kind: 'cliente' | 'barbearia' } | null>(null);
@@ -22,6 +22,9 @@ export function UnitsSection() {
   const filtered = units.filter((u) =>
     (u.name + ' ' + (u.tagline ?? '')).toLowerCase().includes(query.toLowerCase()),
   );
+
+  // Unidade de demonstração: pela flag `demo` (ou pelo id, p/ registros antigos).
+  const demoUnit = units.find((u) => u.demo || u.id === 'unidade-demo');
 
   return (
     <div className="space-y-5">
@@ -35,18 +38,29 @@ export function UnitsSection() {
             className="w-full bg-white border border-slate-200 rounded-lg pl-9 pr-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-blue-600 shadow-sm"
           />
         </div>
-        <button
-          onClick={() => setMode({ kind: 'create' })}
-          className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm"
-        >
-          <Plus className="w-5 h-5" />
-          Adicionar nova
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => demoUnit && enterUnit(demoUnit.id)}
+            disabled={!demoUnit}
+            title={demoUnit ? `Acessar ${demoUnit.name}` : 'Nenhuma unidade de demonstração cadastrada'}
+            className="flex items-center justify-center gap-2 bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-50 disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-white disabled:cursor-not-allowed px-4 py-2.5 rounded-lg font-medium transition-colors shadow-sm"
+          >
+            <PlayCircle className="w-5 h-5" />
+            Acessar demo
+          </button>
+          <button
+            onClick={() => setMode({ kind: 'create' })}
+            className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm"
+          >
+            <Plus className="w-5 h-5" />
+            Adicionar nova
+          </button>
+        </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        {/* Cabeçalho da tabela (desktop) */}
-        <div className="hidden md:grid grid-cols-[1.8fr_1.8fr_1.2fr_auto] gap-4 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+      <div className="@container bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        {/* Cabeçalho da tabela (telas largas) */}
+        <div className="hidden @5xl:grid grid-cols-[1.8fr_1.8fr_1.2fr_auto] gap-4 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
           <span>Unidade</span>
           <span>Módulos liberados</span>
           <span>Plano</span>
@@ -62,12 +76,12 @@ export function UnitsSection() {
           <div className="divide-y divide-slate-100">
             {filtered.map((unit) => {
               const billing = unit.billing ?? defaultBilling();
-              const autoTotal = automationsTotal(unit);
+              const autoTotal = automationsTotal(unit) + moduleAddonsTotal(unit) + conditionsTotal(unit);
               const off = discountAmount(billing.monthlyFee + autoTotal, billing.discount);
               return (
               <div
                 key={unit.id}
-                className="grid md:grid-cols-[1.8fr_1.8fr_1.2fr_auto] gap-2 md:gap-4 px-5 py-4 md:items-center hover:bg-slate-50 transition-colors"
+                className="grid @5xl:grid-cols-[1.8fr_1.8fr_1.2fr_auto] gap-2 @5xl:gap-4 px-5 py-4 @5xl:items-center hover:bg-slate-50 transition-colors"
               >
                 {/* Unidade */}
                 <div className="flex items-center gap-3 min-w-0">
@@ -119,7 +133,7 @@ export function UnitsSection() {
                 </div>
 
                 {/* Ações */}
-                <div className="flex items-center gap-1 md:justify-end mt-2 md:mt-0">
+                <div className="flex flex-wrap items-center gap-1 @5xl:justify-end mt-2 @5xl:mt-0">
                   <button
                     onClick={() => enterUnit(unit.id)}
                     disabled={unit.modules.length === 0}

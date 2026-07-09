@@ -6,6 +6,7 @@ import { BarberProvider, useBarberState } from './context/BarberContext';
 import { UnitAuthProvider, useUnitAuth, OWNER_AUTH, type UnitAuth } from './context/UnitAuthContext';
 import { UnitContextProvider } from './context/UnitContext';
 import { Sidebar } from './components/Sidebar';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { PlatformAdminPage } from './pages/PlatformAdminPage';
 import { PlatformLogin } from './pages/PlatformLogin';
 import { ClientPortalPage } from './pages/public/ClientPortalPage';
@@ -131,8 +132,9 @@ function UnitAuthGate({ unit }: { unit: Unit }) {
 
 /** Tela de login do sistema da barbearia (dono ou barbeiro). */
 function UnitLogin({ unit, barbers, onSuccess }: { unit: Unit; barbers: Barber[]; onSuccess: (sessionId: string) => void }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  // Unidade de demonstração já vem com as credenciais do dono preenchidas.
+  const [email, setEmail] = useState(unit.demo ? unit.ownerEmail ?? '' : '');
+  const [password, setPassword] = useState(unit.demo ? unit.ownerPassword ?? '' : '');
   const [error, setError] = useState('');
 
   const submit = (e: React.FormEvent) => {
@@ -155,7 +157,7 @@ function UnitLogin({ unit, barbers, onSuccess }: { unit: Unit; barbers: Barber[]
   };
 
   return (
-    <div style={themeVars(getTheme(unit.themeId), unit.themeDark)} className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div style={themeVars(getTheme(unit.themeId), unit.themeDark)} className="min-h-[100dvh] bg-slate-50 flex items-center justify-center p-4">
       <form onSubmit={submit} className="bg-white border border-slate-200 rounded-2xl shadow-sm w-full max-w-sm p-8">
         <div className="flex flex-col items-center mb-6 text-center">
           {unit.logoUrl ? (
@@ -168,6 +170,12 @@ function UnitLogin({ unit, barbers, onSuccess }: { unit: Unit; barbers: Barber[]
           <h1 className="font-display text-xl font-bold uppercase tracking-wide text-slate-900">{unit.name}</h1>
           <p className="text-sm text-slate-500">Acesso ao sistema</p>
         </div>
+
+        {unit.demo && (
+          <p className="mb-4 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-center">
+            Unidade de <strong>demonstração</strong> — credenciais já preenchidas. É só entrar.
+          </p>
+        )}
 
         <label className="block mb-3">
           <span className="block text-sm font-medium text-slate-700 mb-1.5">E-mail</span>
@@ -208,7 +216,7 @@ function UnitShell({ unit, onExit, exitLabel }: { unit: Unit; onExit: () => void
 
   return (
     <UnitContextProvider value={unit}>
-    <div style={buildSurfaceStyle({ themeId: unit.themeId, dark: unit.themeDark, bgColor: unit.bgColor })} className="relative flex flex-col-reverse md:flex-row w-full h-screen bg-slate-50 overflow-hidden text-slate-900">
+    <div style={buildSurfaceStyle({ themeId: unit.themeId, dark: unit.themeDark, bgColor: unit.bgColor })} className="relative flex flex-col-reverse md:flex-row w-full h-[100dvh] bg-slate-50 overflow-hidden text-slate-900">
       {unit.bgImageUrl && (
         <SurfaceBackground imageUrl={unit.bgImageUrl} dark={unit.themeDark} bgColor={unit.bgColor} opacity={unit.bgImageOpacity} blur={unit.bgImageBlur} />
       )}
@@ -223,7 +231,11 @@ function UnitShell({ unit, onExit, exitLabel }: { unit: Unit; onExit: () => void
             exit={{ opacity: 0, scale: 0.98, y: -10 }}
             transition={{ duration: 0.2 }}
           >
-            {ActivePage ? <ActivePage /> : (
+            {ActivePage ? (
+              <ErrorBoundary key={safeTab}>
+                <ActivePage />
+              </ErrorBoundary>
+            ) : (
               <div className="p-10 text-center text-slate-500">Seu perfil não tem acesso a nenhum módulo. Fale com o administrador.</div>
             )}
           </motion.div>
@@ -265,8 +277,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <PlatformProvider>
-      <AppShell />
-    </PlatformProvider>
+    <ErrorBoundary>
+      <PlatformProvider>
+        <AppShell />
+      </PlatformProvider>
+    </ErrorBoundary>
   );
 }

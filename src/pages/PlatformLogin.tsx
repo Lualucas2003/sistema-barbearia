@@ -19,7 +19,7 @@ export function PlatformLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-[100dvh] bg-slate-100 flex items-center justify-center p-4">
       <form onSubmit={submit} className="bg-white border border-slate-200 rounded-2xl shadow-sm w-full max-w-sm p-8">
         <div className="flex flex-col items-center mb-6 text-center">
           <div className="w-14 h-14 bg-slate-900 rounded-xl flex items-center justify-center text-white mb-3">
